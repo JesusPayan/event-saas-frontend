@@ -3,6 +3,15 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
+## [Sin publicar]
+
+### Cambiado
+- **Menú lateral reorganizado** (UX-NAV-01): grupos por uso diario (Operación, Ventas, Inventario y logística,
+  Finanzas, Administración); «Nueva cotización» y «Nueva orden» quedan como botones dentro de sus listas;
+  Mi suscripción, Planes y precios y Cambiar de empresa en el menú del usuario; grupos plegables que recuerdan
+  su estado y se abren con la página actual, que siempre queda a la vista; íconos en todas las opciones y menor
+  espaciado. El menú del dueño cabe completo en una pantalla de 1366×768.
+
 ## [1.4.0] — 2026-11-28
 
 ### Añadido

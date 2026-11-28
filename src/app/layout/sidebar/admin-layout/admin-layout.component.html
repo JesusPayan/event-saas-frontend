@@ -94,6 +94,18 @@
                 </p>
               </div>
 
+              <!-- UX-NAV-01: accesos de cuenta fuera del menú lateral -->
+              <nav class="mt-1 flex flex-col" aria-label="Cuenta">
+                @if (auth.tenant() && auth.hasPermission('tenant.read') && !auth.delegatedAccess()) {
+                <a routerLink="/billing/subscription"
+                  class="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">Mi suscripción</a>
+                <a routerLink="/billing/plans"
+                  class="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">Planes y precios</a>
+                }
+                <a routerLink="/tenants"
+                  class="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">Cambiar de empresa</a>
+              </nav>
+
               <button
                 type="button"
                 (click)="logout()"
