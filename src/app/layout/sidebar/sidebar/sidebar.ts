@@ -1,7 +1,7 @@
-
 import {
   computed,
   Component,
+  ElementRef,
   inject,
   signal,
   OnDestroy
@@ -25,24 +25,51 @@ import {
   CalendarDays,
   Calendar,
   FileText,
-  FilePlus2,
   FileSignature,
   Package,
   Truck,
   ChevronDown,
   ChevronRight,
   Boxes,
-  Tags,
-  ClipboardList,
-  AlertTriangle,
-  Wallet,
-  BarChart3,
-  PackagePlus,
-  Bell,
-  ChartColumnIncreasing,
-  Plus
+  BookOpen,
+  Share2,
+  Landmark,
+  Settings,
+  Building2,
+  CreditCard,
+  BadgeDollarSign,
+  Briefcase,
+  Puzzle,
+  FolderTree,
+  ShieldCheck,
+  ScrollText,
+  Megaphone,
+  ArrowLeftRight,
+  LayoutGrid
 } from 'lucide-angular';
 
+/** Grupos plegables del menú. */
+export type NavGroup = 'inventory' | 'admin' | 'platform';
+
+/** Rutas que pertenecen a cada grupo plegable (para abrirlo cuando contiene la página actual). */
+export const NAV_GROUP_ROUTES: Record<NavGroup, string[]> = {
+  inventory: ['/inventory'],
+  admin: ['/settings', '/members', '/providers', '/company/receipt-settings', '/billing'],
+  platform: ['/platform'],
+};
+
+const STORAGE_KEY = 'easiacc.nav.groups';
+
+function readStored(): Partial<Record<NavGroup, boolean>> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) as Partial<Record<NavGroup, boolean>> : {};
+  } catch {
+    return {};
+  }
+}
+
+/** UX-NAV-01: menú lateral agrupado por uso diario. */
 @Component({
   selector: 'app-sidebar',
   standalone: true,
@@ -58,12 +85,29 @@ import {
 export class SidebarComponent implements OnDestroy {
 
   readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly routerSubscription: Subscription;
+
   /** Usuario de un proveedor externo: solo ve sus partidas. */
   readonly providerOnly = computed(() =>
     this.auth.hasPermission('provider.items') && !this.auth.hasPermission('events.read'));
   readonly hasTenant = computed(() => this.auth.tenant() !== null);
-  private readonly router = inject(Router);
-  private readonly routerSubscription: Subscription;
+
+  readonly showSales = computed(() =>
+    this.auth.hasPermission('quotes.read') || this.auth.hasPermission('contracts.read')
+    || this.auth.hasPermission('catalog.read'));
+  readonly showInventory = computed(() =>
+    this.auth.hasPermission('inventory.read') && this.auth.hasModule('INVENTORY'));
+  readonly showLogistics = computed(() =>
+    (this.auth.hasPermission('inventory.read') || this.auth.hasPermission('inventory.create'))
+    && this.auth.hasModule('LOGISTICS'));
+  readonly showSubscription = computed(() =>
+    this.auth.hasPermission('tenant.read') && !this.providerOnly() && !this.auth.delegatedAccess());
+  readonly showAdmin = computed(() => this.hasTenant() && !this.providerOnly() && (
+    this.auth.hasPermission('members.read') || this.auth.hasPermission('tenant.read')));
+  readonly showPlatform = computed(() => this.auth.platformPermissions().length > 0
+    && !(this.auth.platformRoles().length === 1 && this.auth.platformRoles()[0] === 'promoter'));
 
   readonly icons = {
     dashboard: LayoutDashboard,
@@ -71,63 +115,79 @@ export class SidebarComponent implements OnDestroy {
     events: CalendarDays,
     calendar: Calendar,
     quotes: FileText,
-    newQuote: FilePlus2,
+    catalog: BookOpen,
+    network: Share2,
     contracts: FileSignature,
     inventory: Package,
     logistics: Truck,
+    items: Boxes,
+    finance: Landmark,
+    settings: Settings,
+    platform: LayoutGrid,
+    organizations: Building2,
+    subscription: CreditCard,
+    prices: BadgeDollarSign,
+    businessTypes: Briefcase,
+    modules: Puzzle,
+    categories: FolderTree,
+    roles: ShieldCheck,
+    audit: ScrollText,
+    promoter: Megaphone,
+    switchCompany: ArrowLeftRight,
     down: ChevronDown,
     right: ChevronRight,
-    items: Boxes,
-    categories: Tags,
-    operations: ClipboardList,
-    incidents: AlertTriangle,
-    charges: Wallet,
-    capacity: BarChart3,
-    replenishments: PackagePlus,
-    alerts: Bell,
-    reports: ChartColumnIncreasing,
-    plus: Plus
   };
 
-  readonly inventoryOpen = signal(
-    this.router.url.startsWith('/inventory')
-  );
-
-  readonly logisticsOpen = signal(
-    this.router.url.startsWith('/logistics')
-  );
-
+  /** Preferencias del usuario (persisten). Sin preferencia, el grupo se abre solo si contiene la página actual. */
+  private readonly userGroups = signal<Partial<Record<NavGroup, boolean>>>(readStored());
+  private readonly routeGroup = signal<NavGroup | null>(null);
   readonly mobileOpen = signal(false);
 
   constructor() {
+    this.syncRoute(this.router.url);
     this.routerSubscription = this.router.events
-      .pipe(
-        filter(
-          (event): event is NavigationEnd =>
-            event instanceof NavigationEnd
-        )
-      )
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
       .subscribe(event => {
-        const url = event.urlAfterRedirects;
-
-        if (url.startsWith('/inventory')) {
-          this.inventoryOpen.set(true);
-        }
-
-        if (url.startsWith('/logistics')) {
-          this.logisticsOpen.set(true);
-        }
-
+        this.syncRoute(event.urlAfterRedirects);
         this.mobileOpen.set(false);
+        this.revealActive();
       });
   }
 
-  toggleInventory(): void {
-    this.inventoryOpen.update(value => !value);
+  isOpen(group: NavGroup): boolean {
+    const pref = this.userGroups()[group];
+    return pref !== undefined ? pref : this.routeGroup() === group;
   }
 
-  toggleLogistics(): void {
-    this.logisticsOpen.update(value => !value);
+  toggle(group: NavGroup): void {
+    const next = !this.isOpen(group);
+    this.userGroups.update(g => ({ ...g, [group]: next }));
+    this.persist();
+  }
+
+  /** El grupo de la página actual se abre aunque el usuario lo hubiera cerrado antes. */
+  private syncRoute(url: string): void {
+    const path = url.split(/[?#]/)[0];
+    const match = (Object.entries(NAV_GROUP_ROUTES) as [NavGroup, string[]][])
+      .find(([, prefixes]) => prefixes.some(p => path === p || path.startsWith(p + '/')));
+    const group = match ? match[0] : null;
+    this.routeGroup.set(group);
+    if (group && this.userGroups()[group] === false) {
+      this.userGroups.update(g => { const copy = { ...g }; delete copy[group]; return copy; });
+      this.persist();
+    }
+  }
+
+  private persist(): void {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.userGroups())); } catch { /* sin almacenamiento */ }
+  }
+
+  /** Lleva la opción activa a la vista dentro del menú. */
+  private revealActive(): void {
+    setTimeout(() => {
+      const active = (this.host.nativeElement as HTMLElement).querySelector('nav a.active');
+      active?.scrollIntoView({ block: 'nearest' });
+    });
   }
 
   toggleMobile(): void {

@@ -8,7 +8,7 @@
   overflow-y: auto;
   background: var(--brand-navy, #0F172A);
   color: #e5eaf3;
-  padding: 20px 12px;
+  padding: 16px 12px;
   box-sizing: border-box;
   scrollbar-width: thin;
   scrollbar-color: #40516a transparent;
@@ -18,7 +18,7 @@
   display: flex;
   gap: 12px;
   align-items: center;
-  padding: 8px 10px 28px;
+  padding: 4px 10px 12px;
 }
 
 .brand-icon {
@@ -56,7 +56,7 @@
 nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 nav a,
@@ -65,8 +65,8 @@ nav a,
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 42px;
-  padding: 11px 13px;
+  min-height: 38px;
+  padding: 9px 13px;
   border: 0;
   border-radius: 9px;
   background: transparent;
@@ -108,12 +108,18 @@ nav a:focus-visible,
 }
 
 .menu-heading {
-  padding: 22px 13px 8px;
+  padding: 12px 13px 4px;
   color: #8fa3bf;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1px;
   text-transform: uppercase;
+}
+
+.flat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .submenu {
@@ -126,8 +132,8 @@ nav a:focus-visible,
 }
 
 .submenu a {
-  min-height: 36px;
-  padding: 9px 11px;
+  min-height: 34px;
+  padding: 8px 11px;
   font-size: 12px;
 }
 
@@ -141,7 +147,17 @@ nav a:focus-visible,
   display: none;
 }
 
+/* En escritorio, «Cambiar de empresa» vive en el menú del usuario. */
+nav a.mobile-only {
+  display: none;
+  margin-top: 12px;
+}
+
 @media (max-width: 768px) {
+  nav a.mobile-only {
+    display: flex;
+  }
+
   .sidebar {
     position: fixed;
     top: 0;

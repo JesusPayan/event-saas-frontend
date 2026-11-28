@@ -21,14 +21,12 @@
     </button>
   </div>
 
+  <!--
+    UX-NAV-01: grupos por uso diario. Los grupos plegables recuerdan su estado,
+    se abren solos cuando contienen la página actual y la opción activa se lleva a la vista.
+    Las opciones siguen dependiendo de permisos y módulos (el servidor decide el acceso).
+  -->
   <nav aria-label="Menú principal">
-
-    @if (hasTenant() && !providerOnly()) {
-    <a routerLink="/dashboard" routerLinkActive="active" (click)="closeMobile()">
-      <lucide-icon [img]="icons.dashboard" [size]="18" />
-      <span>Dashboard</span>
-    </a>
-    }
 
     @if (auth.delegatedAccess()) {
     <p class="mx-3 my-2 rounded-lg bg-amber-100 px-3 py-2 text-xs font-medium text-amber-900">
@@ -39,7 +37,17 @@
     @if (auth.hasPermission('provider.items') && auth.hasModule('SUPPLIERS')) {
     <div class="menu-heading">Proveedor</div>
     <a routerLink="/provider/items" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.items" [size]="18" />
       <span>Mis partidas</span>
+    </a>
+    }
+
+    <!-- Operación -->
+    @if (hasTenant() && !providerOnly()) {
+    <div class="menu-heading">Operación</div>
+    <a routerLink="/dashboard" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.dashboard" [size]="18" />
+      <span>Dashboard</span>
     </a>
     }
 
@@ -63,49 +71,24 @@
     </a>
     }
 
-    <!-- Gestión comercial -->
-    @if (
-    auth.hasPermission('quotes.read') ||
-    auth.hasPermission('quotes.create') ||
-    auth.hasPermission('contracts.read')
-    ) {
-    <div class="menu-heading">
-      Gestión comercial
-    </div>
+    <!-- Ventas («Nueva cotización» vive como botón dentro de Cotizaciones) -->
+    @if (showSales()) {
+    <div class="menu-heading">Ventas</div>
     }
 
     @if (auth.hasPermission('quotes.read')) {
-    <a routerLink="/quotes" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+    <a routerLink="/quotes" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: false }"
       (click)="closeMobile()">
       <lucide-icon [img]="icons.quotes" [size]="18" />
       <span>Cotizaciones</span>
     </a>
     }
 
-    @if (auth.hasPermission('quotes.create')) {
-    <a routerLink="/quotes/new" routerLinkActive="active" (click)="closeMobile()">
-      <lucide-icon [img]="icons.newQuote" [size]="18" />
-      <span>Nueva cotización</span>
-    </a>
-    }
-
     @if (auth.hasPermission('catalog.read') && auth.hasModule('COMMERCIAL_CATALOG')) {
     <a routerLink="/catalog" routerLinkActive="active" (click)="closeMobile()">
-      <lucide-icon [img]="icons.quotes" [size]="18" />
+      <lucide-icon [img]="icons.catalog" [size]="18" />
       <span>Catálogo de servicios</span>
     </a>
-    @if (auth.hasModule('SUPPLIERS')) {
-    <a routerLink="/providers" routerLinkActive="active" (click)="closeMobile()">
-      <lucide-icon [img]="icons.clients" [size]="18" />
-      <span>Proveedores</span>
-    </a>
-    }
-    @if (auth.hasModule('ORGANIZATION_NETWORK')) {
-    <a routerLink="/network/requests" routerLinkActive="active" (click)="closeMobile()">
-      <lucide-icon [img]="icons.quotes" [size]="18" />
-      <span>Solicitudes de la red</span>
-    </a>
-    }
     }
 
     @if (auth.hasPermission('contracts.read') && auth.hasModule('COMMERCIAL_CONTRACTS')) {
@@ -116,171 +99,158 @@
     </a>
     }
 
-    <!-- Inventario -->
-    @if (auth.hasPermission('inventory.read') && auth.hasModule('INVENTORY')) {
+    @if (auth.hasPermission('catalog.read') && auth.hasModule('COMMERCIAL_CATALOG') && auth.hasModule('ORGANIZATION_NETWORK')) {
+    <a routerLink="/network/requests" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.network" [size]="18" />
+      <span>Solicitudes de la red</span>
+    </a>
+    }
 
-    <div class="menu-heading">
-      Gestión de inventario
-    </div>
+    <!-- Inventario y logística (plegable) -->
+    @if (showInventory() || showLogistics()) {
+    <div class="menu-heading">Inventario y logística</div>
 
-    <button type="button" class="menu-toggle" [class.expanded]="inventoryOpen()" [attr.aria-expanded]="inventoryOpen()"
-      aria-controls="inventory-submenu" (click)="toggleInventory()">
-
+    @if (showInventory() && auth.hasModule('INVENTORY')) {
+    <button type="button" class="menu-toggle" [class.expanded]="isOpen('inventory')" [attr.aria-expanded]="isOpen('inventory')"
+      aria-controls="inventory-submenu" (click)="toggle('inventory')">
       <lucide-icon [img]="icons.inventory" [size]="18" />
       <span class="menu-label">Inventario</span>
-
-      <lucide-icon [img]="inventoryOpen() ? icons.down : icons.right" [size]="16">
-      </lucide-icon>
+      <lucide-icon [img]="isOpen('inventory') ? icons.down : icons.right" [size]="16" />
     </button>
 
-    @if (inventoryOpen()) {
+    @if (isOpen('inventory')) {
     <div id="inventory-submenu" class="submenu">
-
-      <a routerLink="/inventory/dashboard" routerLinkActive="active" (click)="closeMobile()">
-        Resumen
-      </a>
-
+      <a routerLink="/inventory/dashboard" routerLinkActive="active" (click)="closeMobile()">Resumen</a>
       <a routerLink="/inventory" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
-        (click)="closeMobile()">
-        Artículos
-      </a>
-
-      <a routerLink="/inventory/categories" routerLinkActive="active" (click)="closeMobile()">
-        Categorías
-      </a>
-
-      <a routerLink="/inventory/operations" routerLinkActive="active" (click)="closeMobile()">
-        Operaciones
-      </a>
-
-      <a routerLink="/inventory/incidents" routerLinkActive="active" (click)="closeMobile()">
-        Incidencias
-      </a>
-
-      <a routerLink="/inventory/charges" routerLinkActive="active" (click)="closeMobile()">
-        Cargos por daños
-      </a>
-
-      <a routerLink="/inventory/capacity" routerLinkActive="active" (click)="closeMobile()">
-        Déficit y auditoría
-      </a>
-
-      <a routerLink="/inventory/replenishments" routerLinkActive="active" (click)="closeMobile()">
-        Reposiciones
-      </a>
-
-      <a routerLink="/inventory/capacity-alerts" routerLinkActive="active" (click)="closeMobile()">
-        Alertas de capacidad
-      </a>
-
+        (click)="closeMobile()">Artículos</a>
+      <a routerLink="/inventory/categories" routerLinkActive="active" (click)="closeMobile()">Categorías</a>
+      <a routerLink="/inventory/operations" routerLinkActive="active" (click)="closeMobile()">Operaciones</a>
+      <a routerLink="/inventory/incidents" routerLinkActive="active" (click)="closeMobile()">Incidencias</a>
+      <a routerLink="/inventory/charges" routerLinkActive="active" (click)="closeMobile()">Cargos por daños</a>
+      <a routerLink="/inventory/capacity" routerLinkActive="active" (click)="closeMobile()">Déficit y auditoría</a>
+      <a routerLink="/inventory/replenishments" routerLinkActive="active" (click)="closeMobile()">Reposiciones</a>
+      <a routerLink="/inventory/capacity-alerts" routerLinkActive="active" (click)="closeMobile()">Alertas de capacidad</a>
       @if (auth.hasModule('REPORTS')) {
-      <a routerLink="/inventory/reports" routerLinkActive="active" (click)="closeMobile()">
-        Reportes de inventario
-      </a>
+      <a routerLink="/inventory/reports" routerLinkActive="active" (click)="closeMobile()">Reportes de inventario</a>
       }
-
     </div>
     }
     }
 
-    <!-- Logística -->
-    @if (
-    (auth.hasPermission('inventory.read') ||
-    auth.hasPermission('inventory.create')) && auth.hasModule('LOGISTICS')
-    ) {
-
-    <div class="menu-heading">
-      Gestión logística
-    </div>
-
-    <button type="button" class="menu-toggle" [class.expanded]="logisticsOpen()" [attr.aria-expanded]="logisticsOpen()"
-      aria-controls="logistics-submenu" (click)="toggleLogistics()">
-
+    <!-- «Nueva orden» vive como botón dentro de Órdenes logísticas -->
+    @if (showLogistics() && auth.hasModule('LOGISTICS')) {
+    <a routerLink="/logistics" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: false }"
+      (click)="closeMobile()">
       <lucide-icon [img]="icons.logistics" [size]="18" />
-      <span class="menu-label">Logística</span>
-
-      <lucide-icon [img]="logisticsOpen() ? icons.down : icons.right" [size]="16">
-      </lucide-icon>
-    </button>
-
-    @if (logisticsOpen()) {
-    <div id="logistics-submenu" class="submenu">
-
-      @if (auth.hasPermission('inventory.read')) {
-      <a routerLink="/logistics" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
-        (click)="closeMobile()">
-        Órdenes logísticas
-      </a>
-      }
-
-      @if (auth.hasPermission('inventory.create')) {
-      <a routerLink="/logistics/new" routerLinkActive="active" (click)="closeMobile()">
-        Nueva orden
-      </a>
-      }
-
-    </div>
+      <span>Logística</span>
+    </a>
     }
     }
 
+    <!-- Finanzas -->
     @if (auth.hasPermission('finance.read')) {
     <div class="menu-heading">Finanzas</div>
     <a routerLink="/finance" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.finance" [size]="18" />
       <span>Ingresos y egresos</span>
     </a>
     }
-    @if (hasTenant() && !providerOnly()) {
-    <div class="menu-heading">Configuración</div>
-    <a routerLink="/settings/modules" routerLinkActive="active" (click)="closeMobile()">
-      <span>Giros y módulos</span>
-    </a>
+
+    <!-- Administración (plegable) -->
+    @if (showAdmin()) {
+    <button type="button" class="menu-toggle mt-3" [class.expanded]="isOpen('admin')" [attr.aria-expanded]="isOpen('admin')"
+      aria-controls="admin-submenu" (click)="toggle('admin')">
+      <lucide-icon [img]="icons.settings" [size]="18" />
+      <span class="menu-label">Administración</span>
+      <lucide-icon [img]="isOpen('admin') ? icons.down : icons.right" [size]="16" />
+    </button>
+
+    @if (isOpen('admin')) {
+    <div id="admin-submenu" class="submenu">
+      @if (hasTenant() && !providerOnly()) {
+      <a routerLink="/settings/modules" routerLinkActive="active" (click)="closeMobile()">Giros y módulos</a>
+      }
+      @if (auth.hasPermission('members.read')) {
+      <a routerLink="/members" routerLinkActive="active" (click)="closeMobile()">Miembros y accesos</a>
+      }
+      @if (auth.hasPermission('catalog.read') && auth.hasModule('COMMERCIAL_CATALOG') && auth.hasModule('SUPPLIERS')) {
+      <a routerLink="/providers" routerLinkActive="active" (click)="closeMobile()">Proveedores</a>
+      }
+      @if (auth.hasPermission('contracts.read') && auth.hasModule('COMMERCIAL_CONTRACTS')) {
+      <a routerLink="/company/receipt-settings" routerLinkActive="active" (click)="closeMobile()">Comprobantes</a>
+      }
+      @if (showSubscription()) {
+      <a routerLink="/billing/subscription" routerLinkActive="active" (click)="closeMobile()">Mi suscripción</a>
+      }
+    </div>
     }
-    @if (auth.hasPermission('contracts.read') && auth.hasModule('COMMERCIAL_CONTRACTS')) {
-    <a routerLink="/company/receipt-settings" routerLinkActive="active" (click)="closeMobile()">
-      <span>Configuración de comprobantes</span>
-    </a>
     }
-    @if (auth.hasPermission('members.read')) {
-    <a routerLink="/members" routerLinkActive="active" (click)="closeMobile()">
-      <span>Miembros y accesos</span>
-    </a>
-    }
-    @if (auth.hasPermission('tenant.read') && !providerOnly() && !auth.delegatedAccess()) {
-    <div class="menu-heading">Suscripción</div>
-    <a routerLink="/billing/plans" routerLinkActive="active" (click)="closeMobile()">Planes y precios</a>
-    <a routerLink="/billing/subscription" routerLinkActive="active" (click)="closeMobile()">Mi suscripción</a>
-    }
-    @if (auth.platformPermissions().length > 0 && !(auth.platformRoles().length === 1 && auth.platformRoles()[0] === 'promoter')) {
+
+    <!-- Plataforma (plegable cuando también hay una empresa elegida) -->
+    @if (showPlatform()) {
+    @if (hasTenant()) {
+    <button type="button" class="menu-toggle mt-3" [class.expanded]="isOpen('platform')" [attr.aria-expanded]="isOpen('platform')"
+      aria-controls="platform-submenu" (click)="toggle('platform')">
+      <lucide-icon [img]="icons.platform" [size]="18" />
+      <span class="menu-label">Plataforma</span>
+      <lucide-icon [img]="isOpen('platform') ? icons.down : icons.right" [size]="16" />
+    </button>
+    } @else {
     <div class="menu-heading">Plataforma</div>
-    @if (auth.hasPlatformPermission('platform.orgs.manage')) {
-    <a routerLink="/platform/organizations" routerLinkActive="active" (click)="closeMobile()">Organizaciones</a>
     }
-    @if (auth.hasAnyPlatformPermission('platform.roles.manage_admins', 'platform.roles.manage_promoters')) {
-    <a routerLink="/platform/roles" routerLinkActive="active" (click)="closeMobile()">Roles de plataforma</a>
+
+    @if (!hasTenant() || isOpen('platform')) {
+    <div id="platform-submenu" [class.submenu]="hasTenant()" [class.flat-list]="!hasTenant()">
+      @if (auth.hasPlatformPermission('platform.orgs.manage')) {
+      <a routerLink="/platform/organizations" routerLinkActive="active" (click)="closeMobile()">
+        @if (!hasTenant()) { <lucide-icon [img]="icons.organizations" [size]="18" /> } <span>Organizaciones</span></a>
+      }
+      @if (auth.hasPlatformPermission('platform.finance.read')) {
+      <a routerLink="/platform/finance" routerLinkActive="active" (click)="closeMobile()">
+        @if (!hasTenant()) { <lucide-icon [img]="icons.finance" [size]="18" /> } <span>Finanzas de EasiAcc</span></a>
+      }
+      @if (auth.hasPlatformPermission('platform.billing.operate')) {
+      <a routerLink="/platform/subscriptions" routerLinkActive="active" (click)="closeMobile()">
+        @if (!hasTenant()) { <lucide-icon [img]="icons.subscription" [size]="18" /> } <span>Suscripciones</span></a>
+      }
+      @if (auth.hasPlatformPermission('platform.plans.manage')) {
+      <a routerLink="/platform/prices" routerLinkActive="active" (click)="closeMobile()">
+        @if (!hasTenant()) { <lucide-icon [img]="icons.prices" [size]="18" /> } <span>Precios de planes</span></a>
+      }
+      @if (auth.hasPlatformPermission('platform.catalog.manage')) {
+      <a routerLink="/platform/business-types" routerLinkActive="active" (click)="closeMobile()">
+        @if (!hasTenant()) { <lucide-icon [img]="icons.businessTypes" [size]="18" /> } <span>Giros comerciales</span></a>
+      <a routerLink="/platform/modules" routerLinkActive="active" (click)="closeMobile()">
+        @if (!hasTenant()) { <lucide-icon [img]="icons.modules" [size]="18" /> } <span>Módulos y planes</span></a>
+      <a routerLink="/platform/categories" routerLinkActive="active" (click)="closeMobile()">
+        @if (!hasTenant()) { <lucide-icon [img]="icons.categories" [size]="18" /> } <span>Categorías del catálogo</span></a>
+      }
+      @if (auth.hasAnyPlatformPermission('platform.roles.manage_admins', 'platform.roles.manage_promoters')) {
+      <a routerLink="/platform/roles" routerLinkActive="active" (click)="closeMobile()">
+        @if (!hasTenant()) { <lucide-icon [img]="icons.roles" [size]="18" /> } <span>Roles de plataforma</span></a>
+      }
+      @if (auth.hasPlatformPermission('platform.audit.read')) {
+      <a routerLink="/platform/audit" routerLinkActive="active" (click)="closeMobile()">
+        @if (!hasTenant()) { <lucide-icon [img]="icons.audit" [size]="18" /> } <span>Auditoría</span></a>
+      }
+    </div>
     }
-    @if (auth.hasPlatformPermission('platform.catalog.manage')) {
-    <a routerLink="/platform/business-types" routerLinkActive="active" (click)="closeMobile()">Giros comerciales</a>
-    <a routerLink="/platform/modules" routerLinkActive="active" (click)="closeMobile()">Módulos y planes</a>
-    <a routerLink="/platform/categories" routerLinkActive="active" (click)="closeMobile()">Categorías del catálogo</a>
     }
-    @if (auth.hasPlatformPermission('platform.finance.read')) {
-    <a routerLink="/platform/finance" routerLinkActive="active" (click)="closeMobile()">Finanzas de EasiAcc</a>
-    }
-    @if (auth.hasPlatformPermission('platform.billing.operate')) {
-    <a routerLink="/platform/subscriptions" routerLinkActive="active" (click)="closeMobile()">Suscripciones</a>
-    }
-    @if (auth.hasPlatformPermission('platform.plans.manage')) {
-    <a routerLink="/platform/prices" routerLinkActive="active" (click)="closeMobile()">Precios de planes</a>
-    }
-    @if (auth.hasPlatformPermission('platform.audit.read')) {
-    <a routerLink="/platform/audit" routerLinkActive="active" (click)="closeMobile()">Auditoría</a>
-    }
-    }
+
     @if (auth.hasPlatformPermission('promoter.referrals')) {
     <div class="menu-heading">Promotor</div>
-    <a routerLink="/promoter" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobile()">Mis referidos</a>
+    <a routerLink="/promoter" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobile()">
+      <lucide-icon [img]="icons.promoter" [size]="18" />
+      <span>Mis referidos</span>
+    </a>
     }
-    <div class="menu-heading">Cuenta</div>
-    <a routerLink="/tenants" (click)="closeMobile()">Cambiar de empresa</a>
+
+    <!-- «Cambiar de empresa», planes y suscripción también están en el menú del usuario (arriba a la derecha). -->
+    <a routerLink="/tenants" class="mobile-only" (click)="closeMobile()">
+      <lucide-icon [img]="icons.switchCompany" [size]="18" />
+      <span>Cambiar de empresa</span>
+    </a>
+
   </nav>
+
 </aside>
