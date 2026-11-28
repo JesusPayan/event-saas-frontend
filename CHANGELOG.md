@@ -3,7 +3,7 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
-## [Sin publicar]
+## [1.4.1] — 2026-11-28
 
 ### Cambiado
 - **Menú lateral reorganizado** (UX-NAV-01): grupos por uso diario (Operación, Ventas, Inventario y logística,
