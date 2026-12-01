@@ -103,6 +103,12 @@ export const routes: Routes = [
         canActivate: [platformGuard('platform.catalog.manage')]
       },
       {
+        path: 'websites',
+        loadComponent: () => import('./pages/platform/platform-websites/platform-websites.component')
+          .then(m => m.PlatformWebsitesComponent),
+        canActivate: [platformGuard('platform.orgs.manage')]
+      },
+      {
         path: 'finance',
         loadComponent: () => import('./pages/finance/finance-page.component').then(m => m.FinancePageComponent),
         canActivate: [platformGuard('platform.finance.read')],
@@ -215,6 +221,37 @@ export const routes: Routes = [
         canActivate: [permissionGuard('tenant.read')]
       },
       { path: 'settings/business', pathMatch: 'full', redirectTo: 'settings/modules' },
+      // WEB-01: EasiAcc Web (Mi página web). El acceso Premium lo valida el servidor.
+      {
+        path: 'website',
+        loadComponent: () => import('./pages/website/website-home.component').then(m => m.WebsiteHomeComponent),
+        canActivate: [permissionGuard('website.manage')]
+      },
+      {
+        path: 'website/settings',
+        loadComponent: () => import('./pages/website/website-settings.component').then(m => m.WebsiteSettingsComponent),
+        canActivate: [permissionGuard('website.manage')]
+      },
+      {
+        path: 'website/catalog',
+        loadComponent: () => import('./pages/website/website-catalog.component').then(m => m.WebsiteCatalogComponent),
+        canActivate: [permissionGuard('website.manage')]
+      },
+      {
+        path: 'website/gallery',
+        loadComponent: () => import('./pages/website/website-gallery.component').then(m => m.WebsiteGalleryComponent),
+        canActivate: [permissionGuard('website.manage')]
+      },
+      {
+        path: 'website/requests',
+        loadComponent: () => import('./pages/website/website-requests.component').then(m => m.WebsiteRequestsComponent),
+        canActivate: [permissionGuard('website.requests')]
+      },
+      {
+        path: 'website/requests/:id',
+        loadComponent: () => import('./pages/website/website-request-detail.component').then(m => m.WebsiteRequestDetailComponent),
+        canActivate: [permissionGuard('website.requests')]
+      },
       // FIN-01: finanzas de la empresa (consulta con finance.read; registro con finance.manage)
       {
         path: 'finance',
