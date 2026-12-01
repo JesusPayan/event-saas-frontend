@@ -45,7 +45,8 @@ import {
   ScrollText,
   Megaphone,
   ArrowLeftRight,
-  LayoutGrid
+  LayoutGrid,
+  TrendingUp
 } from 'lucide-angular';
 
 /** Grupos plegables del menú. */
@@ -122,6 +123,7 @@ export class SidebarComponent implements OnDestroy {
     logistics: Truck,
     items: Boxes,
     finance: Landmark,
+    metrics: TrendingUp,
     settings: Settings,
     platform: LayoutGrid,
     organizations: Building2,

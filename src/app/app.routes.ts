@@ -109,6 +109,13 @@ export const routes: Routes = [
         data: { scope: 'platform' }
       },
       {
+        // PLATFORM-ADV-01: métricas SaaS (solo dueño: permiso de finanzas de plataforma)
+        path: 'metrics',
+        loadComponent: () => import('./pages/platform/platform-metrics/platform-metrics.component')
+          .then(m => m.PlatformMetricsComponent),
+        canActivate: [platformGuard('platform.finance.read')]
+      },
+      {
         path: 'audit',
         loadComponent: () => import('./pages/platform/platform-audit/platform-audit.component')
           .then(m => m.PlatformAuditComponent),

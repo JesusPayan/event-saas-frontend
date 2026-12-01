@@ -3,6 +3,13 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
+## [Sin publicar]
+
+### Añadido
+- **Métricas SaaS** (PLATFORM-ADV-01): pantalla `/platform/metrics` (Plataforma → Métricas SaaS, permiso
+  `platform.finance.read`) con MRR, ARR, ARPU, empresas que pagan, churn, conversión de pruebas, LTV, CAC,
+  flujo del mes, MRR por plan, cobrado neto de 12 meses y definiciones. Valores sin datos se muestran como «Sin datos».
+
 ## [1.4.1] — 2026-11-28
 
 ### Cambiado
