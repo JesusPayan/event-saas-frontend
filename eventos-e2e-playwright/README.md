@@ -37,3 +37,23 @@ No ejecutar con `crm_events_dev` ni producción. El guard `E2E_ALLOW_WRITES=yes`
 ## GitHub
 
 Crear rama `feature/E2E-03-commercial-signing`, revisar diff, ejecutar pruebas y build, commit, push, PR, CI y merge protegido a `development`.
+
+# E2E-04 — Flujos de S1–S4 (kits, listas, cotización por enlace y pipeline)
+
+`e2e/specs/s1-s4-flows.spec.ts` (3 pruebas; usa el fixture `tenant.ts`, que crea empresas aisladas y exige
+`/api/v1/e2e/readiness` con `crm_events_test`):
+
+1. **E2E-04-01** (API): kit reservado, lista de preparación (JSON y PDF de carga), cotización con kit aceptada por
+   el enlace público (reserva 2 + 3 kits) y rechazo `inventory_unavailable` cuando ya no hay mesas.
+2. **E2E-04-02** (navegador): el cliente abre `/cotizacion#token=…`, el token sale de la barra de direcciones y acepta.
+3. **E2E-04-03** (navegador): onboarding completado por API, login, «Pipeline de ventas» y mover a Ganado; otra
+   empresa no puede modificar la oportunidad.
+
+Requisitos: Flask en `:5000` con `FLASK_ENV=test`, base `crm_events_test` migrada hasta `c15000000001` y
+`FRONTEND_PUBLIC_URL` igual al Angular de pruebas (p. ej. `http://localhost:4200`).
+
+```
+cd C:\DEV\crm-events\eventos-saas\event-saas-frontend\eventos-e2e-playwright
+set E2E_ALLOW_WRITES=yes
+npx playwright test e2e/specs/s1-s4-flows.spec.ts
+```

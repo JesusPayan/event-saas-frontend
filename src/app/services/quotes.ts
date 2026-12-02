@@ -197,6 +197,10 @@ export class QuotesService {
   
   
 
+  downloadPdf(id: number): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/${id}/pdf`, { responseType: 'blob' });
+  }
+
   // ---------------------------------------------------------------- SALES-ADV-02
 
   /** Edita una cotización en borrador o enviada; el servidor guarda antes una versión. */

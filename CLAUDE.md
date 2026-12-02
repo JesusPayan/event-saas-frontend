@@ -16,7 +16,8 @@ cotización interactiva por enlace); `master` = último release etiquetado.
 - Tailwind CSS con clases utilitarias propias (`card`, `btn-primary`, `btn-secondary`, `form-control`,
   `form-label`, `alert-error`, `alert-success`, `page-title`, `page-subtitle`).
 - Pruebas: `node --test tests/*.test.mjs` (pruebas estáticas de rutas/plantillas/servicios) y
-  Playwright en `eventos-e2e-playwright/`.
+  Playwright en `eventos-e2e-playwright/` (E2E-04 cubre los flujos de S1–S4; ver su README).
+- Un solo `QuotesService` (`services/quotes.ts`); no crear servicios HTTP duplicados por dominio.
 - Marca centralizada en `src/app/core/brand.ts` y `shared/components/brand-logo`; manual en `docs/BRAND_GUIDELINES.md`.
 
 ## Estructura
@@ -55,7 +56,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 52 pruebas (con CUSTOMER-PORTAL-01)
+npm test               # 53 pruebas (con TECH-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de

@@ -37,8 +37,9 @@ export class PublicQuoteComponent {
     void this.load();
   }
 
-  async load(): Promise<void> {
-    this.loading.set(true);
+  /** ``silent``: recarga tras una acción sin ocultar la cotización ni mostrar «Cargando». */
+  async load(silent = false): Promise<void> {
+    if (!silent) this.loading.set(true);
     this.error.set('');
     if (!this.token) {
       this.error.set(PORTAL_ERRORS['link_invalid']);
@@ -81,10 +82,10 @@ export class PublicQuoteComponent {
       await firstValueFrom(this.api.accept(this.token, this.fullName.trim(), q.fingerprint));
       this.done.set(`¡Gracias, ${this.fullName.trim()}! Aceptaste la cotización ${q.quote_number}. ${q.company} se pondrá en contacto contigo.`);
       this.mode.set('none');
-      await this.load();
+      await this.load(true);
     } catch (err) {
       this.error.set(this.text(err));
-      if ((err as HttpErrorResponse)?.error?.error === 'quote_changed') await this.load();
+      if ((err as HttpErrorResponse)?.error?.error === 'quote_changed') await this.load(true);
     } finally {
       this.busy.set(false);
     }
@@ -100,7 +101,7 @@ export class PublicQuoteComponent {
       this.done.set(`Enviamos tu solicitud a ${q.company}. Te contactarán con la cotización actualizada.`);
       this.mode.set('none');
       this.message = '';
-      await this.load();
+      await this.load(true);
     } catch (err) {
       this.error.set(this.text(err));
     } finally {
