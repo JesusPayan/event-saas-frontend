@@ -3,6 +3,18 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
+## [1.6.1] — 2026-12-02
+
+Mantenimiento del frontend; compatible con el backend v1.6.0 (sin cambios de API ni migraciones).
+
+### Cambiado
+- **Un solo servicio de cotizaciones** (TECH-01): se eliminó `services/quotes.service.ts`, duplicado de
+  `services/quotes.ts`; todas las pantallas usan el mismo `QuotesService` (prueba que evita que vuelva a duplicarse).
+- Página pública de cotización: tras aceptar o pedir cambios recarga sin ocultar la cotización.
+
+### Añadido
+- Pruebas E2E-04 de Playwright para kits, listas de preparación, cotización aceptada por enlace y pipeline de ventas.
+
 ## [1.6.0] — 2026-12-02
 
 Sprint S4 del roadmap competitivo (COMP-00). Requiere el backend v1.6.0.
