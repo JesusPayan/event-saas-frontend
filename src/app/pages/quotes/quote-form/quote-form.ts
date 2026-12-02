@@ -13,12 +13,13 @@ import {
   ReactiveFormsModule,
   Validators
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { QuotesService } from '../../../services/quotes';
 
 import { AuthService } from '../../../services/auth.service';
-import { distinctUntilChanged, finalize } from 'rxjs';
+import { distinctUntilChanged, finalize, forkJoin } from 'rxjs';
+import { QuoteDraft, WebsiteService } from '../../../services/website.service';
 import { ClientsService } from '../../../services/clients.service';
 import { EventsService } from '../../../services/events.service';
 import { Client } from '../../../models/client.model';
@@ -27,6 +28,7 @@ import { InventoryService } from '../../../services/inventory.service';
 import { InventoryItem } from '../../../models/inventory.model';
 import { CatalogEntry, CatalogService, PRICING_LABELS, PricingMode } from '../../../services/catalog.service';
 import { Category, PlatformService } from '../../../services/platform.service';
+import { InventoryBundle, InventoryBundlesService } from '../../../services/inventory-bundles.service';
 
 
 type CreateQuotePayload = Parameters<QuotesService['createQuote']>[0];
@@ -85,6 +87,63 @@ export class QuoteForm implements OnInit {
   readonly pricingLabels = PRICING_LABELS;
   /** NET-01: mi catálogo o el de la red. */
   readonly catalogSource = signal<'mine' | 'network'>('mine');
+
+  // INV-ADV-03: kits de inventario. Al aceptar la cotización se reservan sus componentes.
+  private readonly bundlesService = inject(InventoryBundlesService);
+  readonly bundles = signal<InventoryBundle[]>([]);
+  readonly selectedBundleId = signal<number | null>(null);
+  /** Kits que caben en el evento elegido además de los ya reservados (por id de kit), según el servidor. */
+  readonly bundleAvailable = signal<Record<number, number>>({});
+
+  loadBundles(): void {
+    if (!this.auth.hasModule('INVENTORY') || !this.auth.hasPermission('inventory.read')) return;
+    this.bundlesService.list().subscribe({ next: r => this.bundles.set(r.items), error: () => this.bundles.set([]) });
+  }
+
+  selectBundle(value: string): void {
+    this.selectedBundleId.set(value ? Number(value) : null);
+  }
+
+  addBundle(): void {
+    const bundle = this.bundles().find(b => b.id === this.selectedBundleId());
+    if (!bundle) return;
+    const first = this.items.at(0)?.value;
+    if (this.items.length === 1 && !first.description && !first.offer_id && !first.network_offer_id
+        && !first.inventory_item_id && !first.bundle_id) {
+      this.items.removeAt(0);
+    }
+    const group = this.createItem();
+    group.patchValue({
+      item_type: 'custom', bundle_id: bundle.id, description: bundle.name, quantity: 1,
+      unit_price: bundle.rental_price !== null ? Number(bundle.rental_price) : 0,
+      provider_name: 'Mi empresa', category_name: 'Kit de inventario',
+    });
+    this.items.push(group);
+    this.selectedBundleId.set(null);
+    this.refreshBundleAvailability(bundle.id);
+  }
+
+  refreshBundleAvailability(bundleId: number): void {
+    const eventId = Number(this.form.controls.event_id.value);
+    if (!eventId) return;
+    this.bundlesService.availabilityForEvent(bundleId, eventId).subscribe({
+      // Al aceptar se suma a lo ya reservado en el evento: se muestra lo que cabe además.
+      next: a => this.bundleAvailable.update(m => ({
+        ...m, [bundleId]: Math.max(a.bundles_available - (a.bundles_reserved_in_event ?? 0), 0) })),
+    });
+  }
+
+  bundleMax(index: number): number | null {
+    const id = this.items.at(index).get('bundle_id')?.value as number | null;
+    if (!id) return null;
+    const max = this.bundleAvailable()[id];
+    return max === undefined ? null : max;
+  }
+
+  bundleShort(index: number): boolean {
+    const max = this.bundleMax(index);
+    return max !== null && Number(this.items.at(index).get('quantity')?.value ?? 0) > max;
+  }
 
   setCatalogSource(source: 'mine' | 'network'): void {
     this.catalogSource.set(source);
@@ -271,11 +330,60 @@ onInventorySelected(index: number): void {
 }
 
 
+  // WEB-01: cotización a partir de una solicitud de la página web (mismo flujo de siempre).
+  private readonly route = inject(ActivatedRoute);
+  private readonly websiteService = inject(WebsiteService);
+  readonly fromRequest = signal<number | null>(null);
+
+  private prefillFromRequest(requestId: number): void {
+    this.websiteService.quoteDraft(requestId).subscribe({
+      next: ({ draft }) => this.applyDraft(requestId, draft),
+      error: (err: HttpErrorResponse) => this.error.set(err.error?.error === 'event_date_required'
+        ? 'La solicitud no tiene fecha de evento.' : 'No se pudo preparar la cotización desde la solicitud.'),
+    });
+  }
+
+  private applyDraft(requestId: number, draft: QuoteDraft): void {
+    forkJoin({ client: this.clientsService.getById(draft.client_id), event: this.eventsService.getById(draft.event_id) })
+      .subscribe(({ client, event }) => {
+        this.fromRequest.set(requestId);
+        if (!this.clients().some(c => c.id === client.id)) this.clients.update(list => [client, ...list]);
+        this.form.controls.client_id.setValue(client.id);
+        this.events.update(list => list.some(e => e.id === event.id) ? list : [event, ...list]);
+        this.form.controls.event_id.setValue(event.id);
+        this.form.patchValue({ notes: draft.notes, valid_until: draft.valid_until });
+        this.items.clear();
+        for (const item of draft.items) {
+          const group = this.createItem();
+          group.patchValue({
+            item_type: item.item_type ?? (item.inventory_item_id ? 'inventory' : 'custom'),
+            offer_id: item.offer_id ?? null, inventory_item_id: item.inventory_item_id ?? null,
+            description: item.description, quantity: item.quantity,
+            unit_price: item.unit_price !== undefined ? Number(item.unit_price) : 0,
+            price_pending: !!item.price_pending, provider_name: 'Mi empresa',
+            needs_confirmation: item.item_type === 'service',
+          });
+          this.items.push(group);
+        }
+        if (!this.items.length) this.items.push(this.createItem());
+      });
+  }
+
   ngOnInit(): void {
+    const requestId = Number(this.route.snapshot.queryParamMap.get('fromRequest'));
+    if (requestId > 0) this.prefillFromRequest(requestId);
     this.loadClients();
     this.loadInventory();
     this.platformService.categories().subscribe({ next: r => this.catalogCategories.set(r.items) });
     this.loadCatalog();
+    this.loadBundles();
+    this.form.controls.event_id.valueChanges.pipe(distinctUntilChanged()).subscribe(() => {
+      this.bundleAvailable.set({});
+      for (const c of this.items.controls) {
+        const id = c.get('bundle_id')?.value as number | null;
+        if (id) this.refreshBundleAvailability(id);
+      }
+    });
     this.form.controls.client_id.valueChanges
       .pipe(distinctUntilChanged())
       .subscribe(clientId => {
@@ -334,6 +442,7 @@ onInventorySelected(index: number): void {
       // CAT-01: datos de la oferta del catálogo (solo informativos en el formulario).
       offer_id: [null as number | null],
       network_offer_id: [null as number | null],
+      bundle_id: [null as number | null],
       cost_unit_price: [null as string | null],
       supplier_name: [''],
       pricing_mode: [null as string | null],
@@ -445,6 +554,11 @@ onInventorySelected(index: number): void {
         return false;
       }
 
+      // Los kits se cotizan en unidades enteras.
+      if (item.bundle_id && !Number.isInteger(Number(item.quantity))) {
+        return false;
+      }
+
       if (
         item.item_type === 'inventory' && !item.offer_id && !item.network_offer_id &&
         (!item.inventory_item_id ||
@@ -495,6 +609,16 @@ onInventorySelected(index: number): void {
         if (item.service_notes?.trim()) networkItem.service_notes = item.service_notes.trim();
         return networkItem;
       }
+      if (item.bundle_id) {
+        return {
+          bundle_id: Number(item.bundle_id),
+          description: item.description ?? '',
+          quantity: String(item.quantity ?? 0),
+          unit_price: String(item.unit_price ?? 0),
+          discount_amount: String(item.discount_amount ?? 0),
+          tax_rate: String(Number(item.tax_rate ?? 0) / 100),
+        };
+      }
       if (item.offer_id) {
         const offerItem: CreateQuotePayload['items'][number] = {
           offer_id: Number(item.offer_id),
@@ -543,6 +667,14 @@ const payload: CreateQuotePayload = {
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: quote => {
+          const requestId = this.fromRequest();
+          if (requestId) {
+            // Liga la cotización a la solicitud web (no bloquea si falla).
+            this.websiteService.updateRequest(requestId, { quote_id: quote.id })
+              .subscribe({ complete: () => this.router.navigate(['/quotes', quote.id]),
+                error: () => this.router.navigate(['/quotes', quote.id]) });
+            return;
+          }
           this.router.navigate(['/quotes', quote.id]);
         },
         error: (err: HttpErrorResponse) => {

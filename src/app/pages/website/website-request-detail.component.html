@@ -1,0 +1,109 @@
+<section class="space-y-6 p-4 md:p-6">
+  @if (req(); as r) {
+  <app-page-header [title]="'Solicitud ' + r.folio" [description]="'Recibida el ' + (r.created_at | date:'medium') + ' · ' + (sourceLabels[r.source] ?? r.source)">
+    <a routerLink="/website/requests" class="btn-secondary">Volver</a>
+  </app-page-header>
+  @if (error()) { <p role="alert" class="alert-error">{{ error() }}</p> }
+  @if (message()) { <p role="status" class="alert-success">{{ message() }}</p> }
+
+  <div class="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div class="space-y-6">
+      <div class="card space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div><h2 class="text-lg font-semibold text-gray-900">{{ r.lead.full_name }}</h2>
+            <p class="text-sm text-gray-600">{{ r.lead.email }} {{ r.lead.phone ? '· ' + r.lead.phone : '' }} {{ r.lead.whatsapp ? '· WA ' + r.lead.whatsapp : '' }}</p>
+            <p class="text-xs text-gray-500">Prefiere: {{ r.preferred_contact || 'cualquier medio' }} · Promociones: {{ r.lead.marketing_consent ? 'aceptó' : 'no aceptó' }}</p></div>
+          <div class="flex flex-wrap gap-2">
+            @if (whatsappLink(r); as wa) { <a class="btn-primary !bg-green-600 !py-2" [href]="wa" target="_blank" rel="noopener">Escribir por WhatsApp</a> }
+            @if (r.lead.email) { <a class="btn-secondary !py-2" [href]="'mailto:' + r.lead.email + '?subject=' + r.folio">Enviar correo</a> }
+          </div>
+        </div>
+        <dl class="grid gap-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
+          <div><dt class="text-gray-500">Tipo de evento</dt><dd class="font-medium">{{ r.event_type || '—' }}</dd></div>
+          <div><dt class="text-gray-500">Fecha</dt><dd class="font-medium">{{ r.event_date ? (r.event_date | date:'fullDate':'UTC') : 'Sin fecha' }} {{ r.start_time ? r.start_time + '–' + (r.end_time || '') : '' }}</dd></div>
+          <div><dt class="text-gray-500">Invitados</dt><dd class="font-medium">{{ r.guests ?? '—' }}</dd></div>
+          <div><dt class="text-gray-500">Ubicación</dt><dd class="font-medium">{{ r.location || '—' }}</dd></div>
+          <div><dt class="text-gray-500">Presupuesto aproximado</dt><dd class="font-medium">{{ r.budget ? ('$' + (r.budget | number:'1.0-0')) : '—' }}</dd></div>
+          @if (r.utm) { <div><dt class="text-gray-500">Campaña</dt><dd class="font-medium">{{ r.utm['utm_campaign'] || r.utm['utm_source'] }}</dd></div> }
+        </dl>
+        @if (r.comments) { <p class="rounded-lg border p-3 text-sm text-gray-700">{{ r.comments }}</p> }
+        <div><h3 class="mb-2 text-sm font-semibold text-gray-700">Productos de interés</h3>
+          <ul class="divide-y rounded-lg border text-sm">
+            @for (it of r.items; track it.name) { <li class="flex justify-between px-3 py-2"><span>{{ it.name }}</span><span>× {{ it.quantity }}</span></li> }
+            @empty { <li class="px-3 py-2 text-gray-500">No seleccionó productos.</li> }
+          </ul></div>
+        <div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+          <p class="font-semibold">Disponibilidad (solo para ti, no reserva nada)</p>
+          @if (r.availability.checked) {
+            <ul class="mt-1 space-y-0.5">@for (a of r.availability.items ?? []; track a.name) {
+              <li>{{ a.name }}: @switch (a.status) {
+                @case ('ok') { <span class="text-green-700">disponible ({{ a.available }} libres)</span> }
+                @case ('insufficient') { <span class="font-semibold text-red-700">insuficiente: pide {{ a.requested }}, hay {{ a.available }}</span> }
+                @case ('service') { <span>{{ a.message }}</span> }
+                @default { <span>sin datos</span> } }</li> }</ul>
+            <p class="mt-1 text-xs">{{ r.availability.message }}</p>
+          } @else { <p>{{ r.availability.reason }}</p> }
+        </div>
+      </div>
+
+      <div class="card space-y-3">
+        <h2 class="font-semibold text-gray-900">Historial y seguimiento</h2>
+        <form class="flex flex-wrap gap-2" (ngSubmit)="addActivity()">
+          <select class="form-control !w-auto" name="kind" [(ngModel)]="activityKind" aria-label="Tipo de registro">
+            <option value="note">Nota</option><option value="call">Llamada</option><option value="whatsapp">WhatsApp</option>
+            <option value="email">Correo</option><option value="followup">Seguimiento</option></select>
+          <input class="form-control min-w-48 flex-1" name="body" maxlength="2000" placeholder="¿Qué pasó?" [(ngModel)]="activityBody" aria-label="Detalle">
+          <button type="submit" class="btn-secondary" [disabled]="!activityBody.trim()">Registrar</button>
+        </form>
+        <ol class="space-y-3 border-l border-gray-200 pl-4 text-sm">
+          @for (a of r.activities; track a.id) {
+            <li><p class="font-medium text-gray-900">{{ activityLabels[a.kind] ?? a.kind }} @if (a.body) { · <span class="font-normal">{{ a.body }}</span> }</p>
+              <p class="text-xs text-gray-500">{{ a.created_at | date:'short' }} · {{ a.actor_email ?? 'Sistema' }}</p></li>
+          }
+        </ol>
+      </div>
+    </div>
+
+    <div class="space-y-6">
+      <div class="card space-y-3">
+        <h2 class="font-semibold text-gray-900">Estado comercial</h2>
+        <select class="form-control" [(ngModel)]="status" aria-label="Estado">
+          @for (s of statuses; track s) { <option [value]="s">{{ statusLabels[s] }}</option> }</select>
+        @if (status === 'lost') { <input class="form-control" maxlength="500" placeholder="Motivo de la pérdida *" [(ngModel)]="lostReason" aria-label="Motivo de la pérdida"> }
+        <label class="form-label" for="next">Próximo contacto</label>
+        <input id="next" type="datetime-local" class="form-control" [(ngModel)]="nextContact">
+        <button type="button" class="btn-primary w-full" (click)="saveStatus()" [disabled]="busy()">Guardar</button>
+        <p class="text-xs text-gray-500">Responsable: {{ r.assigned_email ?? 'sin asignar' }}
+          @if (r.assigned_to !== auth.me()?.id) { · <button type="button" class="text-blue-700 hover:underline" (click)="assignToMe()">Asignarme</button> }</p>
+      </div>
+
+      <div class="card space-y-3">
+        <h2 class="font-semibold text-gray-900">Cliente y cotización</h2>
+        @if (r.client_id) {
+          <p class="text-sm">Cliente: <a class="text-blue-700 hover:underline" [routerLink]="['/clients', r.client_id]">ver cliente</a></p>
+        } @else {
+          @if (r.client_matches.length) {
+            <p class="text-sm text-gray-600">Encontramos clientes con el mismo correo o teléfono:</p>
+            @for (m of r.client_matches; track m.id) {
+              <button type="button" class="btn-secondary w-full !justify-start !py-2 text-left text-sm" (click)="linkClient(m.id)" [disabled]="busy()">Ligar a {{ m.name }} {{ m.email ? '· ' + m.email : '' }}</button>
+            }
+          }
+          <button type="button" class="btn-secondary w-full" (click)="linkClient(null)" [disabled]="busy()">Crear cliente nuevo</button>
+        }
+        @if (r.quote_id) {
+          <a class="btn-primary w-full" [routerLink]="['/quotes', r.quote_id]">Ver cotización</a>
+        } @else if (auth.hasPermission('quotes.create')) {
+          <button type="button" class="btn-primary w-full" (click)="createQuote()" [disabled]="!r.event_date">Generar cotización</button>
+          @if (!r.event_date) { <p class="text-xs text-gray-500">La solicitud no tiene fecha; pídela al prospecto antes de cotizar.</p> }
+          <p class="text-xs text-gray-500">Se abre el formulario de cotización con los datos de la solicitud; ajusta precios, descuentos e impuestos antes de guardar.</p>
+        }
+      </div>
+
+      @if (r.other_requests.length) {
+        <div class="card space-y-2"><h2 class="font-semibold text-gray-900">Otras solicitudes de este prospecto</h2>
+          @for (o of r.other_requests; track o.id) { <a class="block text-sm text-blue-700 hover:underline" [routerLink]="['/website/requests', o.id]">{{ o.folio }} · {{ statusLabels[o.status] }}</a> }</div>
+      }
+    </div>
+  </div>
+  } @else if (error()) { <p role="alert" class="alert-error">{{ error() }}</p> }
+</section>

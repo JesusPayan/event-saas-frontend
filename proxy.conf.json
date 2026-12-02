@@ -4,5 +4,29 @@
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
+  },
+  "/e-sitemap.xml": {
+    "target": "http://127.0.0.1:5000",
+    "secure": false,
+    "changeOrigin": false,
+    "logLevel": "warn"
+  },
+  "/e/": {
+    "target": "http://127.0.0.1:5000",
+    "secure": false,
+    "changeOrigin": false,
+    "logLevel": "warn"
+  },
+  "/web-media/": {
+    "target": "http://127.0.0.1:5000",
+    "secure": false,
+    "changeOrigin": false,
+    "logLevel": "warn"
+  },
+  "/web-assets/": {
+    "target": "http://127.0.0.1:5000",
+    "secure": false,
+    "changeOrigin": false,
+    "logLevel": "warn"
   }
 }

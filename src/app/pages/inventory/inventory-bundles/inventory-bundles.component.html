@@ -1,0 +1,104 @@
+<section class="space-y-6 p-4 md:p-6">
+  <app-page-header title="Kits"
+    description="Combina artículos (por ejemplo, mesa con 10 sillas y mantel) y resérvalos juntos en un evento sin sobrevender componentes.">
+    @if (canCreate()) {
+      <button type="button" class="btn-primary" (click)="openCreate()">+ Nuevo kit</button>
+    }
+  </app-page-header>
+
+  @if (error()) { <p role="alert" class="alert-error">{{ error() }}</p> }
+  @if (message()) { <p role="status" class="alert-success">{{ message() }}</p> }
+
+  @if (form(); as f) {
+    <form class="card space-y-5" (ngSubmit)="save()" aria-label="Datos del kit">
+      <h2 class="text-base font-semibold">{{ f.id === null ? 'Nuevo kit' : 'Editar kit' }}</h2>
+      <div class="grid gap-4 md:grid-cols-3">
+        <div>
+          <label for="bundle-code" class="form-label">Código <span class="text-red-600">*</span></label>
+          <input id="bundle-code" name="code" class="form-control" [(ngModel)]="f.code" required maxlength="60" placeholder="MESA-10-SILLAS">
+        </div>
+        <div class="md:col-span-2">
+          <label for="bundle-name" class="form-label">Nombre <span class="text-red-600">*</span></label>
+          <input id="bundle-name" name="name" class="form-control" [(ngModel)]="f.name" required maxlength="180">
+        </div>
+        <div>
+          <label for="bundle-price" class="form-label">Precio de renta del kit (MXN)</label>
+          <input id="bundle-price" name="rental_price" type="number" min="0" step="0.01" class="form-control" [(ngModel)]="f.rental_price">
+        </div>
+        <div class="flex items-end">
+          <label class="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="is_active" [(ngModel)]="f.is_active"> Activo
+          </label>
+        </div>
+      </div>
+      <div>
+        <label for="bundle-description" class="form-label">Descripción</label>
+        <textarea id="bundle-description" name="description" rows="2" class="form-control" [(ngModel)]="f.description"></textarea>
+      </div>
+
+      <fieldset class="space-y-3">
+        <legend class="text-sm font-semibold">Componentes</legend>
+        @for (row of f.components; track $index; let i = $index) {
+          <div class="flex flex-wrap items-end gap-3">
+            <div class="min-w-[16rem] flex-1">
+              <label class="form-label" [for]="'comp-item-' + i">Artículo</label>
+              <select class="form-control" [id]="'comp-item-' + i" [name]="'comp-item-' + i" [(ngModel)]="row.inventory_item_id">
+                <option [ngValue]="null">Selecciona un artículo</option>
+                @for (item of items(); track item.id) { <option [ngValue]="item.id">{{ item.name }} ({{ item.sku }})</option> }
+              </select>
+            </div>
+            <div class="w-32">
+              <label class="form-label" [for]="'comp-qty-' + i">Cantidad</label>
+              <input class="form-control" type="number" min="1" step="1" [id]="'comp-qty-' + i" [name]="'comp-qty-' + i" [(ngModel)]="row.quantity">
+            </div>
+            <button type="button" class="btn-secondary" (click)="removeRow(i)" [disabled]="f.components.length === 1"
+              [attr.aria-label]="'Quitar componente ' + (i + 1)">Quitar</button>
+          </div>
+        }
+        <button type="button" class="btn-secondary" (click)="addRow()">+ Agregar componente</button>
+        @if (f.id !== null) {
+          <p class="text-xs text-gray-500">Los componentes no se pueden cambiar mientras el kit tenga reservas activas.</p>
+        }
+      </fieldset>
+
+      <div class="flex justify-end gap-2 border-t border-gray-100 pt-4">
+        <button type="button" class="btn-secondary" (click)="close()">Cancelar</button>
+        <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar kit' }}</button>
+      </div>
+    </form>
+  }
+
+  <div class="card !p-0">
+    <div class="flex items-center justify-between border-b border-gray-100 p-4">
+      <h2 class="text-base font-semibold">Kits registrados</h2>
+      <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" [ngModel]="showInactive()" (ngModelChange)="toggleInactive($event)"> Mostrar inactivos
+      </label>
+    </div>
+    @if (loading()) {
+      <p class="p-4 text-sm text-gray-500" role="status">Cargando kits…</p>
+    } @else if (bundles().length === 0) {
+      <p class="p-6 text-center text-sm text-gray-500">Aún no hay kits. Crea uno para reservar varios artículos a la vez.</p>
+    } @else {
+      <table class="w-full text-sm">
+        <thead><tr class="text-left text-gray-500">
+          <th scope="col" class="p-3">Kit</th><th scope="col" class="p-3">Componentes</th>
+          <th scope="col" class="p-3 text-right">Precio</th><th scope="col" class="p-3">Estado</th><th scope="col" class="p-3"></th>
+        </tr></thead>
+        <tbody>
+          @for (b of bundles(); track b.id) {
+            <tr class="border-t border-gray-100">
+              <td class="p-3"><p class="font-medium">{{ b.name }}</p><p class="text-xs text-gray-500">{{ b.code }}</p></td>
+              <td class="p-3 text-gray-600">{{ componentsSummary(b) }}</td>
+              <td class="p-3 text-right">{{ b.rental_price ? '$' + b.rental_price : '—' }}</td>
+              <td class="p-3">{{ b.is_active ? 'Activo' : 'Inactivo' }}</td>
+              <td class="p-3 text-right">
+                @if (canUpdate()) { <button type="button" class="btn-secondary" (click)="openEdit(b)">Editar</button> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</section>

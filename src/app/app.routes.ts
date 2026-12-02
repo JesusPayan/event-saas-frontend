@@ -103,10 +103,23 @@ export const routes: Routes = [
         canActivate: [platformGuard('platform.catalog.manage')]
       },
       {
+        path: 'websites',
+        loadComponent: () => import('./pages/platform/platform-websites/platform-websites.component')
+          .then(m => m.PlatformWebsitesComponent),
+        canActivate: [platformGuard('platform.orgs.manage')]
+      },
+      {
         path: 'finance',
         loadComponent: () => import('./pages/finance/finance-page.component').then(m => m.FinancePageComponent),
         canActivate: [platformGuard('platform.finance.read')],
         data: { scope: 'platform' }
+      },
+      {
+        // PLATFORM-ADV-01: métricas SaaS (solo dueño: permiso de finanzas de plataforma)
+        path: 'metrics',
+        loadComponent: () => import('./pages/platform/platform-metrics/platform-metrics.component')
+          .then(m => m.PlatformMetricsComponent),
+        canActivate: [platformGuard('platform.finance.read')]
       },
       {
         path: 'audit',
@@ -215,6 +228,37 @@ export const routes: Routes = [
         canActivate: [permissionGuard('tenant.read')]
       },
       { path: 'settings/business', pathMatch: 'full', redirectTo: 'settings/modules' },
+      // WEB-01: EasiAcc Web (Mi página web). El acceso Premium lo valida el servidor.
+      {
+        path: 'website',
+        loadComponent: () => import('./pages/website/website-home.component').then(m => m.WebsiteHomeComponent),
+        canActivate: [permissionGuard('website.manage')]
+      },
+      {
+        path: 'website/settings',
+        loadComponent: () => import('./pages/website/website-settings.component').then(m => m.WebsiteSettingsComponent),
+        canActivate: [permissionGuard('website.manage')]
+      },
+      {
+        path: 'website/catalog',
+        loadComponent: () => import('./pages/website/website-catalog.component').then(m => m.WebsiteCatalogComponent),
+        canActivate: [permissionGuard('website.manage')]
+      },
+      {
+        path: 'website/gallery',
+        loadComponent: () => import('./pages/website/website-gallery.component').then(m => m.WebsiteGalleryComponent),
+        canActivate: [permissionGuard('website.manage')]
+      },
+      {
+        path: 'website/requests',
+        loadComponent: () => import('./pages/website/website-requests.component').then(m => m.WebsiteRequestsComponent),
+        canActivate: [permissionGuard('website.requests')]
+      },
+      {
+        path: 'website/requests/:id',
+        loadComponent: () => import('./pages/website/website-request-detail.component').then(m => m.WebsiteRequestDetailComponent),
+        canActivate: [permissionGuard('website.requests')]
+      },
       // FIN-01: finanzas de la empresa (consulta con finance.read; registro con finance.manage)
       {
         path: 'finance',
@@ -299,6 +343,14 @@ export const routes: Routes = [
 // =====================================
 
 {
+  // SALES-ADV-01: pipeline de ventas (Kanban)
+  path: 'sales/pipeline',
+  loadComponent: () => import('./pages/sales/sales-pipeline/sales-pipeline.component')
+    .then(m => m.SalesPipelineComponent),
+  canActivate: [moduleGuard('COMMERCIAL_QUOTES'), permissionGuard('quotes.read')]
+},
+
+{
   path: 'quotes',
   loadComponent: () =>
     import('./pages/quotes/quote-list/quote-list')
@@ -341,6 +393,13 @@ export const routes: Routes = [
         path: 'inventory/new',
         loadComponent: () => import('./pages/inventory/inventory-form.component').then(m => m.InventoryFormComponent),
         canActivate: [moduleGuard('INVENTORY'), permissionGuard('inventory.create')]
+      },
+      {
+        // INV-ADV-01: paquetes de inventario
+        path: 'inventory/bundles',
+        loadComponent: () => import('./pages/inventory/inventory-bundles/inventory-bundles.component')
+          .then(m => m.InventoryBundlesComponent),
+        canActivate: [moduleGuard('INVENTORY'), permissionGuard('inventory.read')]
       },
       {
         path: 'inventory/categories',

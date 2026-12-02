@@ -7,7 +7,8 @@ del dueño y los pendientes de producción están en el `CLAUDE.md` del backend
 ## Producto
 **EasiAcc Events** (siempre «EasiAcc», nunca «EasyAcc»): SaaS multi-tenant para empresas de eventos.
 Este repositorio es la aplicación web Angular que consume la API Flask `/api/v1`.
-Versión actual: **v1.4.0** (MOD-01 + FIN-01) en `development`; `master` = último release (v1.2.0).
+Versión actual: **v1.5.0** (S1–S3 del roadmap competitivo: WEB-01, métricas SaaS, kits, tiempos y apartados,
+listas de preparación, pipeline de ventas, rol «Finanzas»); `master` = último release etiquetado.
 
 ## Stack
 - Angular 20, componentes **standalone**, **signals**, control de flujo `@if/@for/@switch`.
@@ -44,6 +45,8 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 - **FIN-01**: `pages/finance/finance-page.component` sirve a `/finance` (empresa) y `/platform/finance` (plataforma)
   según `data.scope`; `FinanceService` nunca envía `tenant_id` en el alcance de empresa. Organizaciones
   (`/platform/organizations`) administra desactivar, archivar y restaurar con motivo.
+- **WEB-01**: `pages/website/*` («Mi página web»), `services/website.service.ts`; la página pública la genera el
+  backend (proxy `/e/`, `/web-media/`, `/web-assets/`; nunca usar la clave `/e` sin barra: captura `/events`).
 - Las plantillas de Angular no aceptan funciones flecha en bindings: usa métodos del componente.
 - Textos de interfaz en español de México.
 
@@ -51,7 +54,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 27 pruebas (v1.4.0)
+npm test               # 46 pruebas (con SALES-ADV-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de

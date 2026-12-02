@@ -3,7 +3,40 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
-## [Sin publicar]
+## [1.5.0] — 2026-12-02
+
+Sprints S1–S3 del roadmap competitivo (COMP-00). Requiere el backend v1.5.0.
+
+
+
+### Añadido
+- **Métricas SaaS** (PLATFORM-ADV-01): pantalla `/platform/metrics` (Plataforma → Métricas SaaS, permiso
+  `platform.finance.read`) con MRR, ARR, ARPU, empresas que pagan, churn, conversión de pruebas, LTV, CAC,
+  flujo del mes, MRR por plan, cobrado neto de 12 meses y definiciones. Valores sin datos se muestran como «Sin datos».
+- **Pipeline de ventas** (SALES-ADV-01): Ventas → Pipeline de ventas, tablero por etapa con valor, probabilidad y
+  ponderado por columna, resumen (abiertas, valor, ponderado, tasa de cierre), filtros, alta de oportunidades,
+  mover tarjetas arrastrando o con selector (motivo obligatorio al perder) y edición de valor y probabilidad.
+- **Listas de preparación y de carga** (LOG-ADV-01): botones «Lista de preparación (PDF)» y «Lista de carga (PDF)» en el
+  inventario del evento; el PDF lo genera el servidor.
+- **Rol de plataforma «Finanzas»** (FIN-02): asignable por el dueño en Roles de plataforma, con descripción; al entrar
+  lleva a Finanzas de EasiAcc en solo lectura (también ve Métricas SaaS). Soporte y Auditoría siguen reservados.
+- **Kits en cotizaciones** (INV-ADV-03): selector «Kit de inventario» en la nueva cotización con aviso de cuántos caben
+  además de lo ya reservado en el evento; mensaje claro si al aceptar faltan componentes.
+- Los paquetes de inventario se muestran como **Kits** (menú Inventario → Kits) para distinguirlos de «Catálogo y
+  paquetes» de Mi página web.
+- **Mi página web** (WEB-01): resumen con estado, publicación, compartir y QR; configuración y diseño con vista previa
+  en escritorio y móvil; catálogo y paquetes; preguntas frecuentes; galería; solicitudes y prospectos con WhatsApp,
+  seguimiento, disponibilidad, conversión a cliente y cotización precargada en el formulario existente.
+- Campana de notificaciones en el encabezado y panel de plataforma «Páginas web».
+- Proxy y nginx para `/e/`, `/web-media/`, `/web-assets/` y `/e-sitemap.xml`.
+- **Paquetes** (INV-ADV-01): pantalla Inventario → Paquetes para crear y editar paquetes con sus componentes, y
+  sección «Reservar paquete» en el inventario del evento con el máximo posible, desglose por componente y liberación.
+- **Tiempos entre eventos** (INV-ADV-02): preparación y limpieza en el formulario del artículo y aviso en la
+  disponibilidad.
+- **Apartados temporales**: reservar como apartado (1 h, 24 h, 3 días o 7 días), estado con vencimiento y botón
+  «Confirmar apartado».
+
+## [1.4.1] — 2026-11-28
 
 ### Cambiado
 - **Menú lateral reorganizado** (UX-NAV-01): grupos por uso diario (Operación, Ventas, Inventario y logística,

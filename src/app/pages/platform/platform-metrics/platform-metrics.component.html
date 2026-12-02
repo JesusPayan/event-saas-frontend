@@ -1,0 +1,120 @@
+<section class="space-y-6 p-4 md:p-6">
+  <app-page-header title="Métricas SaaS"
+    description="MRR, ARR, churn, conversión, LTV y CAC de EasiAcc calculados con suscripciones, pagos verificados y egresos registrados." />
+
+  <form class="card flex flex-wrap items-end gap-3 !p-4" (ngSubmit)="load()" aria-label="Elegir mes">
+    <div>
+      <label for="metrics-month" class="form-label">Mes</label>
+      <input id="metrics-month" type="month" class="form-control" name="month" [(ngModel)]="month" required>
+    </div>
+    <button type="submit" class="btn-primary" [disabled]="loading()">Consultar</button>
+  </form>
+
+  @if (error()) { <p role="alert" class="alert-error">{{ error() }}</p> }
+
+  @if (loading()) {
+    <p class="text-sm text-gray-500" role="status">Cargando métricas…</p>
+  } @else if (metrics(); as m) {
+    <p class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="note">
+      {{ m.snapshot_note }} Montos en {{ m.currency }}. Corte: {{ m.as_of | date:'dd/MM/yyyy HH:mm' }}.
+    </p>
+
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Ingreso recurrente">
+      <div class="card !p-5"><p class="text-sm text-gray-500">MRR</p><p class="mt-1 text-2xl font-bold text-blue-700">{{ money(m.mrr) }}</p></div>
+      <div class="card !p-5"><p class="text-sm text-gray-500">ARR</p><p class="mt-1 text-2xl font-bold">{{ money(m.arr) }}</p></div>
+      <div class="card !p-5"><p class="text-sm text-gray-500">ARPU</p><p class="mt-1 text-2xl font-bold">{{ money(m.arpu) }}</p></div>
+      <div class="card !p-5">
+        <p class="text-sm text-gray-500">Empresas que pagan</p>
+        <p class="mt-1 text-2xl font-bold">{{ m.paying_companies }}</p>
+        <p class="mt-1 text-xs text-gray-500">{{ m.trials_active }} en prueba vigente</p>
+      </div>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Movimiento del mes">
+      <div class="card !p-5">
+        <p class="text-sm text-gray-500">Churn del mes</p>
+        <p class="mt-1 text-2xl font-bold">{{ percent(m.churn_rate) }}</p>
+        <p class="mt-1 text-xs text-gray-500">{{ m.churned }} perdidas · {{ m.new_paying }} nuevas</p>
+      </div>
+      <div class="card !p-5">
+        <p class="text-sm text-gray-500">Conversión de pruebas</p>
+        <p class="mt-1 text-2xl font-bold">{{ percent(m.trial_conversion_rate) }}</p>
+        <p class="mt-1 text-xs text-gray-500">{{ m.trials_converted }} de {{ m.trials_started }} pruebas del mes</p>
+      </div>
+      <div class="card !p-5"><p class="text-sm text-gray-500">LTV</p><p class="mt-1 text-2xl font-bold">{{ money(m.ltv) }}</p></div>
+      <div class="card !p-5"><p class="text-sm text-gray-500">CAC</p><p class="mt-1 text-2xl font-bold">{{ money(m.cac) }}</p></div>
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-2">
+      <div class="card space-y-3 !p-5">
+        <h2 class="text-base font-semibold">Flujo del mes {{ m.month }}</h2>
+        <dl class="grid grid-cols-2 gap-y-2 text-sm">
+          <dt class="text-gray-500">Cobrado (Mercado Pago)</dt><dd class="text-right">{{ money(m.collected) }}</dd>
+          <dt class="text-gray-500">Reembolsos y contracargos</dt><dd class="text-right">{{ money(m.refunds) }}</dd>
+          <dt class="text-gray-500">Cobrado neto</dt><dd class="text-right font-semibold">{{ money(m.net_collected) }}</dd>
+          <dt class="text-gray-500">Egresos registrados</dt><dd class="text-right">{{ money(m.expenses) }}</dd>
+          <dt class="text-gray-500">Flujo neto registrado</dt>
+          <dd class="text-right font-semibold" [class.text-red-600]="m.net_result.startsWith('-')">{{ money(m.net_result) }}</dd>
+          <dt class="text-gray-500">Margen sobre cobrado</dt><dd class="text-right">{{ percent(m.gross_margin) }}</dd>
+        </dl>
+        @if (expenseRows().length) {
+          <h3 class="pt-2 text-sm font-semibold">Egresos por categoría</h3>
+          <ul class="space-y-1 text-sm">
+            @for (row of expenseRows(); track row.category) {
+              <li class="flex justify-between"><span class="capitalize text-gray-600">{{ row.category }}</span><span>{{ money(row.amount) }}</span></li>
+            }
+          </ul>
+        }
+      </div>
+
+      <div class="card space-y-3 !p-5">
+        <h2 class="text-base font-semibold">MRR por plan</h2>
+        @if (m.mrr_by_plan.length) {
+          <table class="w-full text-sm">
+            <thead><tr class="text-left text-gray-500"><th scope="col">Plan</th><th scope="col" class="text-right">Empresas</th><th scope="col" class="text-right">MRR</th></tr></thead>
+            <tbody>
+              @for (p of m.mrr_by_plan; track p.code) {
+                <tr class="border-t border-gray-100"><td class="py-1">{{ p.plan }}</td><td class="text-right">{{ p.companies }}</td><td class="text-right">{{ money(p.mrr) }}</td></tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="text-sm text-gray-500">Aún no hay empresas con suscripción pagada vigente.</p>
+        }
+        <h3 class="pt-2 text-sm font-semibold">Empresas por estado</h3>
+        <p class="text-sm text-gray-600">
+          {{ m.companies.active }} activas · {{ m.companies.suspended }} desactivadas · {{ m.companies.archived }} archivadas
+          ({{ m.companies.total }} en total)
+        </p>
+      </div>
+    </div>
+
+    <div class="card space-y-3 !p-5">
+      <h2 class="text-base font-semibold">Cobrado neto, últimos 12 meses</h2>
+      <table class="w-full text-sm" aria-label="Cobrado neto por mes">
+        <thead class="sr-only"><tr><th scope="col">Mes</th><th scope="col">Barra</th><th scope="col">Monto</th></tr></thead>
+        <tbody>
+          @for (point of series(); track point.month) {
+            <tr>
+              <td class="w-20 py-1 text-gray-500">{{ point.month }}</td>
+              <td class="py-1" aria-hidden="true">
+                <div class="h-3 rounded" [class.bg-blue-600]="!isNegative(point)" [class.bg-red-500]="isNegative(point)"
+                  [style.width.%]="barWidth(point)"></div>
+              </td>
+              <td class="w-32 py-1 text-right">{{ money(point.net_collected) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <details class="card !p-5">
+      <summary class="cursor-pointer text-base font-semibold">Cómo se calcula cada métrica</summary>
+      <dl class="mt-3 space-y-2 text-sm">
+        @for (d of definitions(); track d.code) {
+          <div><dt class="font-medium">{{ d.label }}</dt><dd class="text-gray-600">{{ d.text }}</dd></div>
+        }
+      </dl>
+    </details>
+  }
+</section>

@@ -45,15 +45,19 @@ import {
   ScrollText,
   Megaphone,
   ArrowLeftRight,
-  LayoutGrid
+  LayoutGrid,
+  Globe,
+  TrendingUp,
+  Kanban
 } from 'lucide-angular';
 
 /** Grupos plegables del menú. */
-export type NavGroup = 'inventory' | 'admin' | 'platform';
+export type NavGroup = 'inventory' | 'website' | 'admin' | 'platform';
 
 /** Rutas que pertenecen a cada grupo plegable (para abrirlo cuando contiene la página actual). */
 export const NAV_GROUP_ROUTES: Record<NavGroup, string[]> = {
   inventory: ['/inventory'],
+  website: ['/website'],
   admin: ['/settings', '/members', '/providers', '/company/receipt-settings', '/billing'],
   platform: ['/platform'],
 };
@@ -102,6 +106,8 @@ export class SidebarComponent implements OnDestroy {
   readonly showLogistics = computed(() =>
     (this.auth.hasPermission('inventory.read') || this.auth.hasPermission('inventory.create'))
     && this.auth.hasModule('LOGISTICS'));
+  readonly showWebsite = computed(() => this.hasTenant() && !this.providerOnly() &&
+    (this.auth.hasPermission('website.manage') || this.auth.hasPermission('website.requests')));
   readonly showSubscription = computed(() =>
     this.auth.hasPermission('tenant.read') && !this.providerOnly() && !this.auth.delegatedAccess());
   readonly showAdmin = computed(() => this.hasTenant() && !this.providerOnly() && (
@@ -115,6 +121,7 @@ export class SidebarComponent implements OnDestroy {
     events: CalendarDays,
     calendar: Calendar,
     quotes: FileText,
+    pipeline: Kanban,
     catalog: BookOpen,
     network: Share2,
     contracts: FileSignature,
@@ -122,8 +129,10 @@ export class SidebarComponent implements OnDestroy {
     logistics: Truck,
     items: Boxes,
     finance: Landmark,
+    metrics: TrendingUp,
     settings: Settings,
     platform: LayoutGrid,
+    website: Globe,
     organizations: Building2,
     subscription: CreditCard,
     prices: BadgeDollarSign,

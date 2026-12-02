@@ -304,6 +304,12 @@ confirmGenerateContract(): void {
     if (err.status === 409 && err.error?.details?.items === 'pending_items') {
       return 'No se puede aceptar: hay partidas con precio, confirmación del proveedor o documentos pendientes.';
     }
+    if (err.status === 409 && err.error?.details?.items === 'bundle_unavailable') {
+      const d = err.error.details;
+      const sku = d.sku ? ` (${d.sku}: disponibles ${d.available}, se necesitan ${d.requested})` : '';
+      return 'No se puede aceptar: los componentes de un kit no alcanzan para el evento' + sku
+        + '. Ajusta la cantidad o libera inventario.';
+    }
     if (err.status === 409) return 'La transición de estado no está permitida.';
     if (err.status === 400 || err.status === 422) {
       const details = err.error?.details;

@@ -84,6 +84,13 @@
     </a>
     }
 
+    @if (auth.hasPermission('quotes.read') && auth.hasModule('COMMERCIAL_QUOTES')) {
+    <a routerLink="/sales/pipeline" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.pipeline" [size]="18" />
+      <span>Pipeline de ventas</span>
+    </a>
+    }
+
     @if (auth.hasPermission('catalog.read') && auth.hasModule('COMMERCIAL_CATALOG')) {
     <a routerLink="/catalog" routerLinkActive="active" (click)="closeMobile()">
       <lucide-icon [img]="icons.catalog" [size]="18" />
@@ -106,6 +113,29 @@
     </a>
     }
 
+    <!-- WEB-01: Mi página web (plegable) -->
+    @if (showWebsite()) {
+    <button type="button" class="menu-toggle" [class.expanded]="isOpen('website')" [attr.aria-expanded]="isOpen('website')"
+      aria-controls="website-submenu" (click)="toggle('website')">
+      <lucide-icon [img]="icons.website" [size]="18" />
+      <span class="menu-label">Mi página web</span>
+      <lucide-icon [img]="isOpen('website') ? icons.down : icons.right" [size]="16" />
+    </button>
+    @if (isOpen('website')) {
+    <div id="website-submenu" class="submenu">
+      @if (auth.hasPermission('website.manage')) {
+      <a routerLink="/website" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobile()">Resumen</a>
+      <a routerLink="/website/settings" routerLinkActive="active" (click)="closeMobile()">Configuración y diseño</a>
+      <a routerLink="/website/catalog" routerLinkActive="active" (click)="closeMobile()">Catálogo y paquetes</a>
+      <a routerLink="/website/gallery" routerLinkActive="active" (click)="closeMobile()">Galería</a>
+      }
+      @if (auth.hasPermission('website.requests')) {
+      <a routerLink="/website/requests" routerLinkActive="active" (click)="closeMobile()">Solicitudes y prospectos</a>
+      }
+    </div>
+    }
+    }
+
     <!-- Inventario y logística (plegable) -->
     @if (showInventory() || showLogistics()) {
     <div class="menu-heading">Inventario y logística</div>
@@ -124,6 +154,7 @@
       <a routerLink="/inventory" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
         (click)="closeMobile()">Artículos</a>
       <a routerLink="/inventory/categories" routerLinkActive="active" (click)="closeMobile()">Categorías</a>
+      <a routerLink="/inventory/bundles" routerLinkActive="active" (click)="closeMobile()">Kits</a>
       <a routerLink="/inventory/operations" routerLinkActive="active" (click)="closeMobile()">Operaciones</a>
       <a routerLink="/inventory/incidents" routerLinkActive="active" (click)="closeMobile()">Incidencias</a>
       <a routerLink="/inventory/charges" routerLinkActive="active" (click)="closeMobile()">Cargos por daños</a>
@@ -205,9 +236,15 @@
       <a routerLink="/platform/organizations" routerLinkActive="active" (click)="closeMobile()">
         @if (!hasTenant()) { <lucide-icon [img]="icons.organizations" [size]="18" /> } <span>Organizaciones</span></a>
       }
+      @if (auth.hasPlatformPermission('platform.orgs.manage')) {
+      <a routerLink="/platform/websites" routerLinkActive="active" (click)="closeMobile()">
+        @if (!hasTenant()) { <lucide-icon [img]="icons.website" [size]="18" /> } <span>Páginas web</span></a>
+      }
       @if (auth.hasPlatformPermission('platform.finance.read')) {
       <a routerLink="/platform/finance" routerLinkActive="active" (click)="closeMobile()">
         @if (!hasTenant()) { <lucide-icon [img]="icons.finance" [size]="18" /> } <span>Finanzas de EasiAcc</span></a>
+      <a routerLink="/platform/metrics" routerLinkActive="active" (click)="closeMobile()">
+        @if (!hasTenant()) { <lucide-icon [img]="icons.metrics" [size]="18" /> } <span>Métricas SaaS</span></a>
       }
       @if (auth.hasPlatformPermission('platform.billing.operate')) {
       <a routerLink="/platform/subscriptions" routerLinkActive="active" (click)="closeMobile()">

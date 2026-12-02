@@ -1,0 +1,58 @@
+<section class="space-y-6 p-4 md:p-6">
+  <app-page-header title="Solicitudes de cotización" description="Prospectos que llegaron desde tu página web. Atiéndelos pronto: la rapidez aumenta tus ventas." />
+
+  @if (error()) { <p role="alert" class="alert-error">{{ error() }}</p> }
+  @if (pendingCount()) {
+    <p class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Tienes {{ pendingCount() }} solicitud(es) pendiente(s) de contactar.</p>
+  }
+
+  <form class="card flex flex-wrap items-end gap-3 !p-4" (ngSubmit)="load()">
+    <div class="min-w-48 flex-1"><label for="r-search" class="form-label">Buscar</label>
+      <input id="r-search" name="search" class="form-control" placeholder="Folio, nombre, correo o teléfono" [(ngModel)]="filters.search"></div>
+    <div><label for="r-status" class="form-label">Estado</label>
+      <select id="r-status" name="status" class="form-control" [(ngModel)]="filters.status" (ngModelChange)="load()">
+        <option value="open">Abiertas</option><option value="pending">Pendientes de contacto</option><option value="">Todas</option>
+        @for (s of statuses; track s) { <option [value]="s">{{ statusLabels[s] }}</option> }
+      </select></div>
+    <div><label for="r-source" class="form-label">Origen</label>
+      <select id="r-source" name="source" class="form-control" [(ngModel)]="filters.source" (ngModelChange)="load()">
+        <option value="">Todos</option>@for (s of sources; track s) { <option [value]="s">{{ sourceLabels[s] }}</option> }
+      </select></div>
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="mine" [checked]="filters.assigned === 'me'"
+      (change)="filters.assigned = filters.assigned === 'me' ? '' : 'me'; load()"> Asignadas a mí</label>
+    <button type="submit" class="btn-secondary">Buscar</button>
+  </form>
+
+  <div class="relative overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm" [attr.aria-busy]="loading()">
+    <table class="w-full text-left text-sm text-gray-700">
+      <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+        <tr><th scope="col" class="px-4 py-3">Folio</th><th scope="col" class="px-4 py-3">Prospecto</th>
+          <th scope="col" class="px-4 py-3">Evento</th><th scope="col" class="px-4 py-3">Origen</th>
+          <th scope="col" class="px-4 py-3">Estado</th><th scope="col" class="px-4 py-3">Recibida</th></tr>
+      </thead>
+      <tbody>
+        @for (r of items(); track r.id) {
+          <tr class="border-b border-gray-100 hover:bg-slate-50">
+            <td class="px-4 py-3"><a class="font-mono font-medium text-blue-700 hover:underline" [routerLink]="['/website/requests', r.id]">{{ r.folio }}</a>
+              @if (r.overdue) { <span class="ml-1 text-xs font-semibold text-red-700">+24 h</span> }</td>
+            <td class="px-4 py-3"><span class="font-medium text-gray-900">{{ r.lead.full_name }}</span>
+              <span class="block text-xs text-gray-500">{{ r.lead.email || r.lead.whatsapp || r.lead.phone }}</span></td>
+            <td class="px-4 py-3">{{ r.event_type || '—' }}<span class="block text-xs text-gray-500">{{ r.event_date ? (r.event_date | date:'mediumDate':'UTC') : 'Sin fecha' }}{{ r.guests ? ' · ' + r.guests + ' invitados' : '' }}</span></td>
+            <td class="px-4 py-3">{{ sourceLabels[r.source] ?? r.source }}</td>
+            <td class="px-4 py-3"><span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" [class]="badge(r.status)">{{ statusLabels[r.status] }}</span></td>
+            <td class="px-4 py-3 text-xs text-gray-500">{{ r.created_at | date:'short' }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="px-4 py-10 text-center text-gray-500">{{ loading() ? 'Cargando…' : 'Sin solicitudes con estos filtros.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (total() > 20) {
+    <nav class="flex items-center justify-end gap-3 text-sm" aria-label="Paginación">
+      <button type="button" class="btn-secondary !px-3 !py-1.5" [disabled]="page() <= 1" (click)="load(page() - 1)">Anterior</button>
+      <span>Página {{ page() }}</span>
+      <button type="button" class="btn-secondary !px-3 !py-1.5" [disabled]="page() * 20 >= total()" (click)="load(page() + 1)">Siguiente</button>
+    </nav>
+  }
+</section>

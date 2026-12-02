@@ -41,6 +41,7 @@ export const FEATURE_LABELS: Partial<Record<string, string>> = {
   quotes_contracts: 'Cotizaciones y contratos',
   advanced_reports: 'Reportes avanzados (exportación)',
   external_api: 'API externa',
+  website: 'Página web con catálogo y solicitudes de cotización',
 };
 
 export interface OperatorPlan {
