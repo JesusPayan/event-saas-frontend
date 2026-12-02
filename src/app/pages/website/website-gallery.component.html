@@ -1,0 +1,33 @@
+<section class="space-y-6 p-4 md:p-6">
+  <app-page-header title="Galería" description="Fotos de tus eventos. Las optimizamos automáticamente y quitamos datos ocultos como la ubicación.">
+    <div class="flex gap-2">
+      <a routerLink="/website" class="btn-secondary">Volver</a>
+      <label class="btn-primary cursor-pointer">Subir fotos<input type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" (change)="upload($event)"></label>
+    </div>
+  </app-page-header>
+
+  @if (error()) { <p role="alert" class="alert-error">{{ error() }}</p> }
+  @if (uploading()) { <p role="status" class="text-sm text-blue-700">Subiendo {{ uploading() }} foto(s)…</p> }
+  @if (site(); as s) {
+    <p class="text-sm text-gray-600">Usas {{ usedMb() | number:'1.1-1' }} de {{ limitMb() | number:'1.0-0' }} MB y
+      {{ s.storage.used_images }} de {{ s.storage.limit_images }} imágenes (incluye logotipos y fotos de productos). Máximo 8 MB por foto.</p>
+  }
+
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    @for (m of items(); track m.id) {
+      <div class="card !p-0 overflow-hidden">
+        <img [src]="m.url" [alt]="m.caption || 'Foto de galería'" class="aspect-square w-full object-cover" loading="lazy">
+        <div class="space-y-2 p-3">
+          <input class="form-control !py-1.5 text-sm" maxlength="200" placeholder="Descripción" [ngModel]="m.caption" (blur)="save(m, { caption: $any($event.target).value })" [attr.aria-label]="'Descripción de la foto ' + m.id">
+          <input class="form-control !py-1.5 text-sm" maxlength="60" placeholder="Categoría (Bodas, XV…)" [ngModel]="m.category" (blur)="save(m, { category: $any($event.target).value })" [attr.aria-label]="'Categoría de la foto ' + m.id">
+          <div class="flex items-center justify-between text-sm">
+            <label class="flex items-center gap-2"><input type="checkbox" [checked]="m.published" (change)="save(m, { published: !m.published })"> Visible</label>
+            <button type="button" class="text-red-700 hover:underline" (click)="remove(m)">Eliminar</button>
+          </div>
+        </div>
+      </div>
+    } @empty {
+      <p class="col-span-full rounded-lg border border-dashed p-10 text-center text-sm text-gray-500">Sube fotos de tus mejores eventos: es lo que más convence a tus prospectos.</p>
+    }
+  </div>
+</section>

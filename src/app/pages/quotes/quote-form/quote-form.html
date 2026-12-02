@@ -8,6 +8,10 @@
             <p class="mt-1 text-sm text-slate-500">
                 Crea una propuesta comercial para tu cliente.
             </p>
+            @if (fromRequest()) {
+            <p class="mt-2 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">Precargada desde una solicitud de tu página web.
+                Revisa cantidades, precios, descuentos e impuestos antes de guardar.</p>
+            }
         </div>
 
         <a routerLink="/quotes"

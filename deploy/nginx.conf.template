@@ -35,6 +35,32 @@ server {
         proxy_hide_header Strict-Transport-Security;
     }
 
+    # WEB-01: páginas públicas de las empresas, sus imágenes y recursos (los genera el backend).
+    # ^~ evita que la regla de archivos estáticos (.css/.js) las intercepte. El backend fija su
+    # propia Content-Security-Policy para estas páginas, por eso aquí no se incluye el snippet.
+    location ^~ /e/ {
+        proxy_pass ${API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    }
+    location ^~ /web-media/ {
+        proxy_pass ${API_UPSTREAM};
+        proxy_set_header Host $host;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+    location ^~ /web-assets/ {
+        proxy_pass ${API_UPSTREAM};
+        proxy_set_header Host $host;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+    location = /e-sitemap.xml {
+        proxy_pass ${API_UPSTREAM};
+        proxy_set_header Host $host;
+    }
+
     # Archivos con hash: caché larga.
     location ~* \.(?:js|css|woff2?|svg|png|jpg|ico)$ {
         expires 1y;
