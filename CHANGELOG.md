@@ -3,9 +3,16 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
-## [Sin publicar]
+## [1.5.0] — 2026-12-02
+
+Sprints S1–S3 del roadmap competitivo (COMP-00). Requiere el backend v1.5.0.
+
+
 
 ### Añadido
+- **Métricas SaaS** (PLATFORM-ADV-01): pantalla `/platform/metrics` (Plataforma → Métricas SaaS, permiso
+  `platform.finance.read`) con MRR, ARR, ARPU, empresas que pagan, churn, conversión de pruebas, LTV, CAC,
+  flujo del mes, MRR por plan, cobrado neto de 12 meses y definiciones. Valores sin datos se muestran como «Sin datos».
 - **Pipeline de ventas** (SALES-ADV-01): Ventas → Pipeline de ventas, tablero por etapa con valor, probabilidad y
   ponderado por columna, resumen (abiertas, valor, ponderado, tasa de cierre), filtros, alta de oportunidades,
   mover tarjetas arrastrando o con selector (motivo obligatorio al perder) y edición de valor y probabilidad.
