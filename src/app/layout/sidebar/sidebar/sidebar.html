@@ -84,6 +84,13 @@
     </a>
     }
 
+    @if (auth.hasPermission('quotes.read') && auth.hasModule('COMMERCIAL_QUOTES')) {
+    <a routerLink="/sales/pipeline" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.pipeline" [size]="18" />
+      <span>Pipeline de ventas</span>
+    </a>
+    }
+
     @if (auth.hasPermission('catalog.read') && auth.hasModule('COMMERCIAL_CATALOG')) {
     <a routerLink="/catalog" routerLinkActive="active" (click)="closeMobile()">
       <lucide-icon [img]="icons.catalog" [size]="18" />

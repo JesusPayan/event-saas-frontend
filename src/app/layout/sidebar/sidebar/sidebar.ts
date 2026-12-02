@@ -47,7 +47,8 @@ import {
   ArrowLeftRight,
   LayoutGrid,
   Globe,
-  TrendingUp
+  TrendingUp,
+  Kanban
 } from 'lucide-angular';
 
 /** Grupos plegables del menú. */
@@ -120,6 +121,7 @@ export class SidebarComponent implements OnDestroy {
     events: CalendarDays,
     calendar: Calendar,
     quotes: FileText,
+    pipeline: Kanban,
     catalog: BookOpen,
     network: Share2,
     contracts: FileSignature,

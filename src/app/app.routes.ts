@@ -343,6 +343,14 @@ export const routes: Routes = [
 // =====================================
 
 {
+  // SALES-ADV-01: pipeline de ventas (Kanban)
+  path: 'sales/pipeline',
+  loadComponent: () => import('./pages/sales/sales-pipeline/sales-pipeline.component')
+    .then(m => m.SalesPipelineComponent),
+  canActivate: [moduleGuard('COMMERCIAL_QUOTES'), permissionGuard('quotes.read')]
+},
+
+{
   path: 'quotes',
   loadComponent: () =>
     import('./pages/quotes/quote-list/quote-list')
