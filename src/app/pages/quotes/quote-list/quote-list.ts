@@ -14,7 +14,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subject, takeUntil, finalize } from 'rxjs';
 
-import { QuotesService } from '../../../services/quotes.service';
+import { QuotesService } from '../../../services/quotes';
 import { AuthService } from '../../../services/auth.service';
 
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header';

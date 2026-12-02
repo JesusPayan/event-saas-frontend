@@ -5,8 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
 
-import { QuotesService } from '../../../services/quotes.service';
-import { Quote, QuoteItem, QuoteStatus, QuoteVersionSummary, QuotesService as QuotesApi } from '../../../services/quotes';
+import { Quote, QuoteItem, QuoteStatus, QuoteVersionSummary, QuotesService } from '../../../services/quotes';
 import { AuthService } from '../../../services/auth.service';
 import { PORTAL_ERRORS, QuotePortalService, ShareLink } from '../../../services/quote-portal.service';
 import { ITEM_STATUS_CLASSES, ITEM_STATUS_LABELS, PRICING_LABELS, PricingMode } from '../../../services/catalog.service';
@@ -54,7 +53,6 @@ readonly canGenerateContract = computed(() => {
   readonly success = signal('');
 
   // SALES-ADV-02: edición con versiones, duplicado y plantillas
-  private readonly quotesApi = inject(QuotesApi);
   private readonly router = inject(Router);
   readonly versions = signal<QuoteVersionSummary[] | null>(null);
   readonly versionDetail = signal<{ version_number: number; snapshot: Quote } | null>(null);
@@ -379,7 +377,7 @@ confirmGenerateContract(): void {
     if (!q || this.working()) return;
     this.working.set(true);
     this.error.set('');
-    this.quotesApi.duplicate(q.id).pipe(finalize(() => this.working.set(false))).subscribe({
+    this.quotesService.duplicate(q.id).pipe(finalize(() => this.working.set(false))).subscribe({
       next: copy => this.router.navigate(['/quotes', copy.id]),
       error: (err: HttpErrorResponse) => this.error.set(this.getErrorMessage(err)),
     });
@@ -391,7 +389,7 @@ confirmGenerateContract(): void {
     if (!q || name.length < 2 || this.working()) return;
     this.working.set(true);
     this.error.set('');
-    this.quotesApi.saveAsTemplate(q.id, name).pipe(finalize(() => this.working.set(false))).subscribe({
+    this.quotesService.saveAsTemplate(q.id, name).pipe(finalize(() => this.working.set(false))).subscribe({
       next: t => {
         this.askTemplate.set(false);
         this.templateName = '';
@@ -410,7 +408,7 @@ confirmGenerateContract(): void {
       this.versionDetail.set(null);
       return;
     }
-    this.quotesApi.versions(q.id).subscribe({
+    this.quotesService.versions(q.id).subscribe({
       next: r => this.versions.set(r.items),
       error: (err: HttpErrorResponse) => this.error.set(this.getErrorMessage(err)),
     });
@@ -423,7 +421,7 @@ confirmGenerateContract(): void {
       this.versionDetail.set(null);
       return;
     }
-    this.quotesApi.version(q.id, number).subscribe({
+    this.quotesService.version(q.id, number).subscribe({
       next: v => this.versionDetail.set({ version_number: v.version_number, snapshot: v.snapshot }),
       error: (err: HttpErrorResponse) => this.error.set(this.getErrorMessage(err)),
     });
