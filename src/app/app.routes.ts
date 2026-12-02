@@ -581,6 +581,14 @@ export const routes: Routes = [
   }, // Fin de AdminLayoutComponent
 
   // =====================================
+  // CUSTOMER-PORTAL-01: COTIZACIÓN PARA EL CLIENTE (pública; el token viaja en el #fragmento)
+  // =====================================
+  {
+    path: 'cotizacion',
+    loadComponent: () => import('./pages/public-quote/public-quote.component').then(m => m.PublicQuoteComponent)
+  },
+
+  // =====================================
   // FIRMA PÚBLICA DE CONTRATOS
   // =====================================
   {

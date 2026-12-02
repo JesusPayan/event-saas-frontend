@@ -8,6 +8,7 @@ import { finalize } from 'rxjs';
 import { QuotesService } from '../../../services/quotes.service';
 import { Quote, QuoteItem, QuoteStatus, QuoteVersionSummary, QuotesService as QuotesApi } from '../../../services/quotes';
 import { AuthService } from '../../../services/auth.service';
+import { PORTAL_ERRORS, QuotePortalService, ShareLink } from '../../../services/quote-portal.service';
 import { ITEM_STATUS_CLASSES, ITEM_STATUS_LABELS, PRICING_LABELS, PricingMode } from '../../../services/catalog.service';
 import { ClientsService } from '../../../services/clients.service';
 import { EventsService } from '../../../services/events.service';
@@ -60,6 +61,13 @@ readonly canGenerateContract = computed(() => {
   readonly working = signal(false);
   templateName = '';
   readonly askTemplate = signal(false);
+
+  // CUSTOMER-PORTAL-01: enlace para el cliente
+  private readonly portal = inject(QuotePortalService);
+  readonly shareLink = signal<ShareLink | null>(null);
+  readonly shareActive = signal(false);
+  readonly shareUrl = signal('');
+  readonly copied = signal(false);
   readonly operationNotes = signal('');
 
   readonly totalItems = computed(() => this.quote()?.items?.length ?? 0);
@@ -226,6 +234,7 @@ confirmGenerateContract(): void {
         next: quote => {
           this.quote.set(quote);
           this.loadRelatedNames(quote);
+          this.loadShareLink(quote.id);
         },
         error: (err: HttpErrorResponse) => this.error.set(this.getErrorMessage(err))
       });
@@ -416,6 +425,57 @@ confirmGenerateContract(): void {
     }
     this.quotesApi.version(q.id, number).subscribe({
       next: v => this.versionDetail.set({ version_number: v.version_number, snapshot: v.snapshot }),
+      error: (err: HttpErrorResponse) => this.error.set(this.getErrorMessage(err)),
+    });
+  }
+
+  // ---------------------------------------------------------------- CUSTOMER-PORTAL-01
+
+  loadShareLink(quoteId: number): void {
+    this.shareUrl.set('');
+    this.portal.linkStatus(quoteId).subscribe({
+      next: r => { this.shareActive.set(r.active); this.shareLink.set(r.link ?? r.last ?? null); },
+      error: () => { this.shareActive.set(false); this.shareLink.set(null); },
+    });
+  }
+
+  createShareLink(): void {
+    const q = this.quote();
+    if (!q || this.working()) return;
+    this.working.set(true);
+    this.error.set('');
+    this.portal.createLink(q.id).pipe(finalize(() => this.working.set(false))).subscribe({
+      next: r => {
+        this.shareUrl.set(r.url);
+        this.shareLink.set(r.link);
+        this.shareActive.set(true);
+        this.copied.set(false);
+      },
+      error: (err: HttpErrorResponse) => this.error.set(PORTAL_ERRORS[err.error?.error] ?? this.getErrorMessage(err)),
+    });
+  }
+
+  async copyShareUrl(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.shareUrl());
+      this.copied.set(true);
+    } catch {
+      this.copied.set(false);
+    }
+  }
+
+  whatsappUrl(): string {
+    const q = this.quote();
+    const text = `Te comparto la cotización ${q?.quote_number ?? ''}: ${this.shareUrl()}`;
+    return 'https://wa.me/?text=' + encodeURIComponent(text);
+  }
+
+  revokeShareLink(): void {
+    const q = this.quote();
+    if (!q || this.working() || !window.confirm('¿Desactivar el enlace? El cliente ya no podrá abrir la cotización.')) return;
+    this.working.set(true);
+    this.portal.revokeLink(q.id).pipe(finalize(() => this.working.set(false))).subscribe({
+      next: () => this.loadShareLink(q.id),
       error: (err: HttpErrorResponse) => this.error.set(this.getErrorMessage(err)),
     });
   }

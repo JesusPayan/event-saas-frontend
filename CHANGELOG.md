@@ -6,6 +6,9 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
 ## [Sin publicar]
 
 ### Añadido
+- **Cotización interactiva por enlace** (CUSTOMER-PORTAL-01): página pública `/cotizacion` (sin sesión, adaptada a
+  celular) para ver, descargar, aceptar o pedir cambios; en el detalle de la cotización, «Enlace para el cliente» con
+  copiar, WhatsApp, vistas, respuesta y desactivar.
 - **Edición de cotizaciones** (SALES-ADV-02): botón «Editar» (borrador o enviada) que reutiliza el formulario con
   cliente y evento bloqueados y motivo del cambio; «Versiones» con la foto de cada versión anterior; «Duplicar»;
   «Guardar como plantilla» y selector «Usar plantilla» en la nueva cotización.
