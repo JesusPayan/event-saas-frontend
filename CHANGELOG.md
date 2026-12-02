@@ -3,7 +3,9 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
-## [Sin publicar]
+## [1.6.1] — 2026-12-02
+
+Mantenimiento del frontend; compatible con el backend v1.6.0 (sin cambios de API ni migraciones).
 
 ### Cambiado
 - **Un solo servicio de cotizaciones** (TECH-01): se eliminó `services/quotes.service.ts`, duplicado de
