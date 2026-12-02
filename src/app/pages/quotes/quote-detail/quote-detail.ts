@@ -1,13 +1,14 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
 
 import { QuotesService } from '../../../services/quotes.service';
-import { Quote, QuoteItem, QuoteStatus } from '../../../services/quotes';
+import { Quote, QuoteItem, QuoteStatus, QuoteVersionSummary, QuotesService as QuotesApi } from '../../../services/quotes';
 import { AuthService } from '../../../services/auth.service';
+import { PORTAL_ERRORS, QuotePortalService, ShareLink } from '../../../services/quote-portal.service';
 import { ITEM_STATUS_CLASSES, ITEM_STATUS_LABELS, PRICING_LABELS, PricingMode } from '../../../services/catalog.service';
 import { ClientsService } from '../../../services/clients.service';
 import { EventsService } from '../../../services/events.service';
@@ -51,6 +52,22 @@ readonly canGenerateContract = computed(() => {
   readonly downloadingPdf = signal(false);
   readonly error = signal('');
   readonly success = signal('');
+
+  // SALES-ADV-02: edición con versiones, duplicado y plantillas
+  private readonly quotesApi = inject(QuotesApi);
+  private readonly router = inject(Router);
+  readonly versions = signal<QuoteVersionSummary[] | null>(null);
+  readonly versionDetail = signal<{ version_number: number; snapshot: Quote } | null>(null);
+  readonly working = signal(false);
+  templateName = '';
+  readonly askTemplate = signal(false);
+
+  // CUSTOMER-PORTAL-01: enlace para el cliente
+  private readonly portal = inject(QuotePortalService);
+  readonly shareLink = signal<ShareLink | null>(null);
+  readonly shareActive = signal(false);
+  readonly shareUrl = signal('');
+  readonly copied = signal(false);
   readonly operationNotes = signal('');
 
   readonly totalItems = computed(() => this.quote()?.items?.length ?? 0);
@@ -217,6 +234,7 @@ confirmGenerateContract(): void {
         next: quote => {
           this.quote.set(quote);
           this.loadRelatedNames(quote);
+          this.loadShareLink(quote.id);
         },
         error: (err: HttpErrorResponse) => this.error.set(this.getErrorMessage(err))
       });
@@ -344,5 +362,121 @@ confirmGenerateContract(): void {
         },
         error: (err: HttpErrorResponse) => this.error.set(this.getErrorMessage(err))
       });
+  }
+
+  // ---------------------------------------------------------------- SALES-ADV-02
+
+  readonly canEdit = computed(() => {
+    const q = this.quote();
+    return !!q && this.auth.hasPermission('quotes.create') && (q.status === 'draft' || q.status === 'sent')
+      && !(q.items ?? []).some(i => i.network_offer_id);
+  });
+
+  readonly hasNetworkItems = computed(() => (this.quote()?.items ?? []).some(i => i.network_offer_id));
+
+  duplicate(): void {
+    const q = this.quote();
+    if (!q || this.working()) return;
+    this.working.set(true);
+    this.error.set('');
+    this.quotesApi.duplicate(q.id).pipe(finalize(() => this.working.set(false))).subscribe({
+      next: copy => this.router.navigate(['/quotes', copy.id]),
+      error: (err: HttpErrorResponse) => this.error.set(this.getErrorMessage(err)),
+    });
+  }
+
+  saveTemplate(): void {
+    const q = this.quote();
+    const name = this.templateName.trim();
+    if (!q || name.length < 2 || this.working()) return;
+    this.working.set(true);
+    this.error.set('');
+    this.quotesApi.saveAsTemplate(q.id, name).pipe(finalize(() => this.working.set(false))).subscribe({
+      next: t => {
+        this.askTemplate.set(false);
+        this.templateName = '';
+        this.success.set(`Plantilla «${t.name}» guardada con ${t.item_count} partida(s).`);
+      },
+      error: (err: HttpErrorResponse) => this.error.set(err.status === 409
+        ? 'Ya existe una plantilla con ese nombre.' : this.getErrorMessage(err)),
+    });
+  }
+
+  toggleVersions(): void {
+    const q = this.quote();
+    if (!q) return;
+    if (this.versions()) {
+      this.versions.set(null);
+      this.versionDetail.set(null);
+      return;
+    }
+    this.quotesApi.versions(q.id).subscribe({
+      next: r => this.versions.set(r.items),
+      error: (err: HttpErrorResponse) => this.error.set(this.getErrorMessage(err)),
+    });
+  }
+
+  showVersion(number: number): void {
+    const q = this.quote();
+    if (!q) return;
+    if (this.versionDetail()?.version_number === number) {
+      this.versionDetail.set(null);
+      return;
+    }
+    this.quotesApi.version(q.id, number).subscribe({
+      next: v => this.versionDetail.set({ version_number: v.version_number, snapshot: v.snapshot }),
+      error: (err: HttpErrorResponse) => this.error.set(this.getErrorMessage(err)),
+    });
+  }
+
+  // ---------------------------------------------------------------- CUSTOMER-PORTAL-01
+
+  loadShareLink(quoteId: number): void {
+    this.shareUrl.set('');
+    this.portal.linkStatus(quoteId).subscribe({
+      next: r => { this.shareActive.set(r.active); this.shareLink.set(r.link ?? r.last ?? null); },
+      error: () => { this.shareActive.set(false); this.shareLink.set(null); },
+    });
+  }
+
+  createShareLink(): void {
+    const q = this.quote();
+    if (!q || this.working()) return;
+    this.working.set(true);
+    this.error.set('');
+    this.portal.createLink(q.id).pipe(finalize(() => this.working.set(false))).subscribe({
+      next: r => {
+        this.shareUrl.set(r.url);
+        this.shareLink.set(r.link);
+        this.shareActive.set(true);
+        this.copied.set(false);
+      },
+      error: (err: HttpErrorResponse) => this.error.set(PORTAL_ERRORS[err.error?.error] ?? this.getErrorMessage(err)),
+    });
+  }
+
+  async copyShareUrl(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.shareUrl());
+      this.copied.set(true);
+    } catch {
+      this.copied.set(false);
+    }
+  }
+
+  whatsappUrl(): string {
+    const q = this.quote();
+    const text = `Te comparto la cotización ${q?.quote_number ?? ''}: ${this.shareUrl()}`;
+    return 'https://wa.me/?text=' + encodeURIComponent(text);
+  }
+
+  revokeShareLink(): void {
+    const q = this.quote();
+    if (!q || this.working() || !window.confirm('¿Desactivar el enlace? El cliente ya no podrá abrir la cotización.')) return;
+    this.working.set(true);
+    this.portal.revokeLink(q.id).pipe(finalize(() => this.working.set(false))).subscribe({
+      next: () => this.loadShareLink(q.id),
+      error: (err: HttpErrorResponse) => this.error.set(this.getErrorMessage(err)),
+    });
   }
 }

@@ -15,7 +15,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { QuotesService } from '../../../services/quotes';
+import { Quote, QuoteItem, QuoteTemplate, QuotesService } from '../../../services/quotes';
 
 import { AuthService } from '../../../services/auth.service';
 import { distinctUntilChanged, finalize, forkJoin } from 'rxjs';
@@ -32,6 +32,7 @@ import { InventoryBundle, InventoryBundlesService } from '../../../services/inve
 
 
 type CreateQuotePayload = Parameters<QuotesService['createQuote']>[0];
+type CreateItem = CreateQuotePayload['items'][number];
 @Component({
   selector: 'app-quote-form',
   standalone: true,
@@ -369,7 +370,114 @@ onInventorySelected(index: number): void {
       });
   }
 
+  // ---------------------------------------------------------------- SALES-ADV-02
+  /** Cotización en edición (``/quotes/:id/edit``); null al crear. */
+  readonly editId = signal<number | null>(null);
+  readonly editingNumber = signal('');
+  readonly templates = signal<QuoteTemplate[]>([]);
+  readonly appliedTemplate = signal<string>('');
+  changeNote = '';
+
+  private loadForEdit(id: number): void {
+    this.quotesService.getQuote(id).subscribe({
+      next: quote => {
+        if (quote.status !== 'draft' && quote.status !== 'sent') {
+          this.error.set('Solo se editan cotizaciones en borrador o enviadas.');
+          return;
+        }
+        if ((quote.items ?? []).some(i => i.network_offer_id)) {
+          this.error.set('Esta cotización tiene partidas de la red de organizaciones; duplícala para cambiarla.');
+          return;
+        }
+        this.editingNumber.set(quote.quote_number);
+        forkJoin({ client: this.clientsService.getById(quote.client_id), event: this.eventsService.getById(quote.event_id) })
+          .subscribe(({ client, event }) => {
+            if (!this.clients().some(c => c.id === client.id)) this.clients.update(list => [client, ...list]);
+            this.form.controls.client_id.setValue(client.id);
+            this.events.update(list => list.some(e => e.id === event.id) ? list : [event, ...list]);
+            this.form.controls.event_id.setValue(event.id);
+            // Cliente y evento no cambian al editar (se duplica para otro evento).
+            this.form.controls.client_id.disable();
+            this.form.controls.event_id.disable();
+            this.form.patchValue({ valid_until: quote.valid_until ?? '', notes: quote.notes ?? '',
+              terms_conditions: quote.terms_conditions ?? '' });
+            this.items.clear();
+            for (const item of [...(quote.items ?? [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))) {
+              this.items.push(this.groupFromSaved(item));
+            }
+            if (!this.items.length) this.items.push(this.createItem());
+          });
+      },
+      error: () => this.error.set('No se pudo cargar la cotización.'),
+    });
+  }
+
+  /** Partida guardada → renglón del formulario. */
+  private groupFromSaved(item: QuoteItem) {
+    const group = this.createItem();
+    const pending = item.price_status === 'pending';
+    group.patchValue({
+      item_type: item.item_type, inventory_item_id: item.inventory_item_id ?? null,
+      offer_id: item.offer_id ?? null, bundle_id: item.bundle_id ?? null,
+      description: item.description, quantity: Number(item.quantity),
+      unit_price: pending ? 0 : Number(item.unit_price), discount_amount: Number(item.discount_amount),
+      tax_rate: Math.round(Number(item.tax_rate) * 10000) / 100,
+      price_pending: pending, pricing_mode: item.pricing_mode ?? null,
+      provider_name: item.provider_name ?? (item.bundle_id ? 'Mi empresa' : ''),
+      category_name: item.category_name ?? (item.bundle_id ? 'Kit de inventario' : ''),
+      needs_confirmation: item.item_type === 'service' && !!item.offer_id,
+    });
+    return group;
+  }
+
+  /** Partida de plantilla (formato de entrada de la API) → renglón del formulario. */
+  private groupFromPayload(item: CreateItem) {
+    const group = this.createItem();
+    group.patchValue({
+      item_type: item.item_type ?? (item.bundle_id ? 'custom' : item.inventory_item_id ? 'inventory' : item.offer_id ? 'service' : 'custom'),
+      inventory_item_id: item.inventory_item_id ?? null, offer_id: item.offer_id ?? null,
+      bundle_id: item.bundle_id ?? null, description: item.description,
+      quantity: Number(item.quantity), unit_price: Number(item.unit_price ?? 0),
+      discount_amount: Number(item.discount_amount ?? 0), tax_rate: Math.round(Number(item.tax_rate ?? 0) * 10000) / 100,
+      price_pending: !!item.price_pending, provider_name: 'Mi empresa',
+      category_name: item.bundle_id ? 'Kit de inventario' : '',
+    });
+    return group;
+  }
+
+  loadTemplates(): void {
+    this.quotesService.templates().subscribe({ next: r => this.templates.set(r.items), error: () => this.templates.set([]) });
+  }
+
+  applyTemplate(value: string): void {
+    const id = Number(value);
+    if (!id) return;
+    this.quotesService.template(id).subscribe({
+      next: tpl => {
+        this.items.clear();
+        for (const item of tpl.items) this.items.push(this.groupFromPayload(item));
+        if (!this.items.length) this.items.push(this.createItem());
+        this.form.patchValue({ notes: tpl.notes ?? '', terms_conditions: tpl.terms_conditions ?? '' });
+        this.appliedTemplate.set(tpl.name);
+        for (const c of this.items.controls) {
+          const bundleId = c.get('bundle_id')?.value as number | null;
+          if (bundleId) this.refreshBundleAvailability(bundleId);
+        }
+      },
+      error: () => this.error.set('No se pudo cargar la plantilla.'),
+    });
+  }
+
   ngOnInit(): void {
+    const editParam = Number(this.route.snapshot.paramMap.get('id'));
+    if (editParam > 0) {
+      this.editId.set(editParam);
+      this.loadForEdit(editParam);
+    } else {
+      this.loadTemplates();
+      const templateParam = this.route.snapshot.queryParamMap.get('template');
+      if (templateParam) this.applyTemplate(templateParam);
+    }
     const requestId = Number(this.route.snapshot.queryParamMap.get('fromRequest'));
     if (requestId > 0) this.prefillFromRequest(requestId);
     this.loadClients();
@@ -660,6 +768,31 @@ const payload: CreateQuotePayload = {
 };
 
 
+
+    const editId = this.editId();
+    if (editId) {
+      this.saving.set(true);
+      this.quotesService.editQuote(editId, {
+        valid_until: payload.valid_until ?? null, notes: payload.notes ?? null,
+        terms_conditions: payload.terms_conditions ?? null, items: payload.items,
+        change_note: this.changeNote.trim() || null,
+      })
+        .pipe(finalize(() => this.saving.set(false)))
+        .subscribe({
+          next: () => this.router.navigate(['/quotes', editId]),
+          error: (err: HttpErrorResponse) => {
+            const details = err.error?.details;
+            this.error.set(details?.quote === 'not_editable'
+              ? 'La cotización ya no se puede editar (está aceptada, rechazada o cancelada).'
+              : details?.quote === 'network_items_locked'
+                ? 'Tiene partidas de la red de organizaciones; duplícala para cambiarla.'
+                : details && typeof details === 'object'
+                  ? `Error de validación: ${Object.entries(details).map(([f, m]) => `${f}: ${m}`).join(', ')}`
+                  : 'No se pudo guardar la cotización.');
+          },
+        });
+      return;
+    }
 
     this.saving.set(true);
 

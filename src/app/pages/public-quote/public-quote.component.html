@@ -1,0 +1,117 @@
+<main class="min-h-screen bg-slate-50 px-4 py-8">
+  <div class="mx-auto max-w-3xl space-y-5">
+    <header class="flex items-center justify-between">
+      <app-brand-logo [size]="36" [showProduct]="true" />
+    </header>
+
+    @if (error()) { <p role="alert" class="alert-error">{{ error() }}</p> }
+    @if (done()) { <p role="status" class="alert-success">{{ done() }}</p> }
+
+    @if (loading()) {
+      <p class="text-sm text-slate-500" role="status">Cargando cotización…</p>
+    } @else if (quote(); as q) {
+      <section class="card space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="text-sm text-slate-500">{{ q.company }}</p>
+            <h1 class="break-all text-2xl font-bold text-slate-900">Cotización {{ q.quote_number }}</h1>
+            @if (q.client_name) { <p class="text-sm text-slate-600">Para {{ q.client_name }}</p> }
+          </div>
+          @if (q.response === 'accepted' || q.status === 'accepted') {
+            <span class="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800">Aceptada</span>
+          } @else if (q.response === 'changes_requested') {
+            <span class="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-800">Cambios solicitados</span>
+          }
+        </div>
+        <dl class="grid gap-2 text-sm sm:grid-cols-3">
+          <div><dt class="text-slate-500">Evento</dt><dd class="font-medium">{{ q.event.name || '—' }}</dd></div>
+          <div><dt class="text-slate-500">Fecha</dt><dd class="font-medium">{{ q.event.starts_at ? (q.event.starts_at | date:'dd/MM/yyyy HH:mm') : '—' }}</dd></div>
+          <div><dt class="text-slate-500">Vigencia</dt><dd class="font-medium">{{ q.valid_until ? (q.valid_until | date:'dd/MM/yyyy') : 'Sin fecha' }}</dd></div>
+        </dl>
+      </section>
+
+      <section class="card !p-0 overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead><tr class="bg-slate-50 text-left text-slate-500">
+            <th scope="col" class="p-3">Concepto</th><th scope="col" class="p-3 text-right">Cantidad</th>
+            <th scope="col" class="p-3 text-right">Precio</th><th scope="col" class="p-3 text-right">Importe</th>
+          </tr></thead>
+          <tbody>
+            @for (it of q.items; track $index) {
+              <tr class="border-t border-slate-100">
+                <td class="p-3">{{ it.description }}
+                  @if (it.price_pending) { <span class="ml-1 text-xs text-amber-700">(precio por confirmar)</span> }</td>
+                <td class="p-3 text-right">{{ it.quantity }}</td>
+                <td class="p-3 text-right">{{ it.price_pending ? '—' : money(it.unit_price) }}</td>
+                <td class="p-3 text-right">{{ it.price_pending ? '—' : money(it.total) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <dl class="ml-auto max-w-xs space-y-1 p-4 text-sm">
+          <div class="flex justify-between"><dt class="text-slate-500">Subtotal</dt><dd>{{ money(q.subtotal) }}</dd></div>
+          <div class="flex justify-between"><dt class="text-slate-500">Descuentos</dt><dd>-{{ money(q.discount_total) }}</dd></div>
+          <div class="flex justify-between"><dt class="text-slate-500">Impuestos</dt><dd>{{ money(q.tax_total) }}</dd></div>
+          <div class="flex justify-between border-t border-slate-200 pt-1 text-base font-bold"><dt>Total</dt><dd>{{ money(q.total) }} {{ q.currency }}</dd></div>
+        </dl>
+      </section>
+
+      @if (q.notes || q.terms_conditions) {
+        <section class="card space-y-3 text-sm">
+          @if (q.notes) { <div><h2 class="font-semibold">Notas</h2><p class="whitespace-pre-line text-slate-700">{{ q.notes }}</p></div> }
+          @if (q.terms_conditions) { <div><h2 class="font-semibold">Términos y condiciones</h2><p class="whitespace-pre-line text-slate-700">{{ q.terms_conditions }}</p></div> }
+        </section>
+      }
+
+      @if (q.has_pending_items && q.status === 'sent') {
+        <p class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          Hay conceptos con precio o confirmación pendiente. Podrás aceptar cuando {{ q.company }} los confirme; mientras tanto puedes pedir cambios.
+        </p>
+      }
+
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn-secondary" (click)="downloadPdf()">Descargar PDF</button>
+        @if (q.can_accept) { <button type="button" class="btn-primary" (click)="mode.set('accept')">Aceptar cotización</button> }
+        @if (q.can_request_changes) { <button type="button" class="btn-secondary" (click)="mode.set('changes')">Pedir cambios</button> }
+      </div>
+
+      @if (mode() === 'accept') {
+        <form class="card space-y-3" (ngSubmit)="accept()" aria-label="Aceptar cotización">
+          <h2 class="text-base font-semibold">Aceptar cotización por {{ money(q.total) }} {{ q.currency }}</h2>
+          <div>
+            <label for="pq-name" class="form-label">Tu nombre completo *</label>
+            <input id="pq-name" class="form-control" name="full_name" [(ngModel)]="fullName" required minlength="3" maxlength="180">
+          </div>
+          <label class="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="accept_terms" [(ngModel)]="acceptTerms">
+            <span>Acepto la cotización {{ q.quote_number }} con los conceptos, importes, notas y términos mostrados.</span>
+          </label>
+          <div class="flex justify-end gap-2">
+            <button type="button" class="btn-secondary" (click)="mode.set('none')">Cancelar</button>
+            <button type="submit" class="btn-primary" [disabled]="busy() || fullName.trim().length < 3 || !acceptTerms">Confirmar aceptación</button>
+          </div>
+        </form>
+      }
+
+      @if (mode() === 'changes') {
+        <form class="card space-y-3" (ngSubmit)="requestChanges()" aria-label="Pedir cambios">
+          <h2 class="text-base font-semibold">¿Qué te gustaría cambiar?</h2>
+          <div>
+            <label for="pq-cname" class="form-label">Tu nombre completo *</label>
+            <input id="pq-cname" class="form-control" name="full_name" [(ngModel)]="fullName" required minlength="3" maxlength="180">
+          </div>
+          <div>
+            <label for="pq-msg" class="form-label">Cambios *</label>
+            <textarea id="pq-msg" class="form-control" rows="4" name="message" [(ngModel)]="message" maxlength="2000"
+              placeholder="Por ejemplo: somos 80 invitados en lugar de 100."></textarea>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" class="btn-secondary" (click)="mode.set('none')">Cancelar</button>
+            <button type="submit" class="btn-primary" [disabled]="busy() || fullName.trim().length < 3 || message.trim().length < 5">Enviar solicitud</button>
+          </div>
+        </form>
+      }
+      <p class="text-center text-xs text-slate-400">Cotización generada con EasiAcc Events.</p>
+    }
+  </div>
+</main>

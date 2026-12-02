@@ -91,9 +91,28 @@ export interface CreateQuoteItem {
   offer_id?: number;
   network_offer_id?: number;
   bundle_id?: number;
+  price_pending?: boolean;
   guests?: number;
   hours?: number;
   service_notes?: string;
+}
+
+/** SALES-ADV-02 */
+export interface QuoteEditPayload {
+  valid_until?: string | null;
+  notes?: string | null;
+  terms_conditions?: string | null;
+  items?: CreateQuoteItem[];
+  change_note?: string | null;
+}
+
+export interface QuoteVersionSummary {
+  version_number: number; created_at: string; created_by: number; total: string | null; item_count: number;
+}
+
+export interface QuoteTemplate {
+  id: number; name: string; description: string | null; items: CreateQuoteItem[]; item_count: number;
+  notes: string | null; terms_conditions: string | null; is_active: boolean;
 }
 
 export interface CreateQuotePayload {
@@ -177,6 +196,43 @@ export class QuotesService {
   }
   
   
+
+  // ---------------------------------------------------------------- SALES-ADV-02
+
+  /** Edita una cotización en borrador o enviada; el servidor guarda antes una versión. */
+  editQuote(id: number, body: QuoteEditPayload): Observable<Quote & { saved_version: number }> {
+    return this.http.put<Quote & { saved_version: number }>(`${this.apiUrl}/${id}`, body);
+  }
+
+  versions(id: number) {
+    return this.http.get<{ items: QuoteVersionSummary[] }>(`${this.apiUrl}/${id}/versions`);
+  }
+
+  version(id: number, number: number) {
+    return this.http.get<{ version_number: number; created_at: string; snapshot: Quote }>(
+      `${this.apiUrl}/${id}/versions/${number}`);
+  }
+
+  duplicate(id: number, body: { client_id?: number; event_id?: number } = {}): Observable<Quote> {
+    return this.http.post<Quote>(`${this.apiUrl}/${id}/duplicate`, body);
+  }
+
+  saveAsTemplate(id: number, name: string, description: string | null = null) {
+    return this.http.post<QuoteTemplate>(`${this.apiUrl}/${id}/save-as-template`, { name, description });
+  }
+
+  templates(includeInactive = false) {
+    const params = includeInactive ? new HttpParams().set('include_inactive', '1') : undefined;
+    return this.http.get<{ items: QuoteTemplate[] }>('/api/v1/quote-templates', { params });
+  }
+
+  template(id: number) {
+    return this.http.get<QuoteTemplate>(`/api/v1/quote-templates/${id}`);
+  }
+
+  updateTemplate(id: number, body: Partial<Pick<QuoteTemplate, 'name' | 'description' | 'is_active'>>) {
+    return this.http.patch<QuoteTemplate>(`/api/v1/quote-templates/${id}`, body);
+  }
 
   /** CAT-01: importe acordado, confirmación del proveedor o revisión documental de una partida. */
   updateItem(

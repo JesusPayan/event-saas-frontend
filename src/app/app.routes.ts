@@ -371,6 +371,17 @@ export const routes: Routes = [
 },
 
 {
+  // SALES-ADV-02: editar con versiones (borrador o enviada)
+  path: 'quotes/:id/edit',
+  loadComponent: () =>
+    import('./pages/quotes/quote-form/quote-form')
+      .then(m => m.QuoteForm),
+  canActivate: [
+    permissionGuard('quotes.create')
+  ]
+},
+
+{
   path: 'quotes/:id',
   loadComponent: () =>
     import('./pages/quotes/quote-detail/quote-detail')
@@ -568,6 +579,14 @@ export const routes: Routes = [
 
     ] // Fin de children de AdminLayoutComponent
   }, // Fin de AdminLayoutComponent
+
+  // =====================================
+  // CUSTOMER-PORTAL-01: COTIZACIÓN PARA EL CLIENTE (pública; el token viaja en el #fragmento)
+  // =====================================
+  {
+    path: 'cotizacion',
+    loadComponent: () => import('./pages/public-quote/public-quote.component').then(m => m.PublicQuoteComponent)
+  },
 
   // =====================================
   // FIRMA PÚBLICA DE CONTRATOS

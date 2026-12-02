@@ -7,8 +7,9 @@ del dueño y los pendientes de producción están en el `CLAUDE.md` del backend
 ## Producto
 **EasiAcc Events** (siempre «EasiAcc», nunca «EasyAcc»): SaaS multi-tenant para empresas de eventos.
 Este repositorio es la aplicación web Angular que consume la API Flask `/api/v1`.
-Versión actual: **v1.5.0** (S1–S3 del roadmap competitivo: WEB-01, métricas SaaS, kits, tiempos y apartados,
-listas de preparación, pipeline de ventas, rol «Finanzas»); `master` = último release etiquetado.
+Versión actual: **v1.6.0** (S1–S4 del roadmap competitivo: WEB-01, métricas SaaS, kits, tiempos y apartados,
+listas de preparación, pipeline de ventas, rol «Finanzas», edición de cotizaciones con versiones y plantillas,
+cotización interactiva por enlace); `master` = último release etiquetado.
 
 ## Stack
 - Angular 20, componentes **standalone**, **signals**, control de flujo `@if/@for/@switch`.
@@ -54,7 +55,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 46 pruebas (con SALES-ADV-01)
+npm test               # 52 pruebas (con CUSTOMER-PORTAL-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de
