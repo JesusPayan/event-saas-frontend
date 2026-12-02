@@ -3,7 +3,9 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
-## [Sin publicar]
+## [1.6.0] — 2026-12-02
+
+Sprint S4 del roadmap competitivo (COMP-00). Requiere el backend v1.6.0.
 
 ### Añadido
 - **Cotización interactiva por enlace** (CUSTOMER-PORTAL-01): página pública `/cotizacion` (sin sesión, adaptada a
