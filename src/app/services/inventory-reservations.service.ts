@@ -145,6 +145,18 @@ export class InventoryReservationsService {
     );
   }
 
+  /** LOG-ADV-01: lista de preparación o de carga del evento en PDF. */
+  downloadPickList(
+    eventId: number,
+    kind: 'preparation' | 'loading'
+  ): Observable<Blob> {
+
+    return this.http.get(
+      `${this.api}/events/${eventId}/pick-list.pdf`,
+      { params: new HttpParams().set('kind', kind), responseType: 'blob' }
+    );
+  }
+
   /** Convierte un apartado vigente en reserva confirmada. */
   confirmHold(
     eventId: number,

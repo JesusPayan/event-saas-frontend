@@ -11,9 +11,22 @@
       </p>
     </div>
 
-    <span class="rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-blue-800">
-      {{ activeReservations().length }} reservaciones activas
-    </span>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-blue-800">
+        {{ activeReservations().length }} reservaciones activas
+      </span>
+      <!-- LOG-ADV-01: listas impresas para almacén y transporte -->
+      <button type="button"
+        class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+        [disabled]="downloading() !== null" (click)="downloadPickList('preparation')">
+        {{ downloading() === 'preparation' ? 'Generando…' : 'Lista de preparación (PDF)' }}
+      </button>
+      <button type="button"
+        class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+        [disabled]="downloading() !== null" (click)="downloadPickList('loading')">
+        {{ downloading() === 'loading' ? 'Generando…' : 'Lista de carga (PDF)' }}
+      </button>
+    </div>
   </div>
 
   @if (error()) {

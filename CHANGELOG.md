@@ -6,6 +6,8 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
 ## [Sin publicar]
 
 ### Añadido
+- **Listas de preparación y de carga** (LOG-ADV-01): botones «Lista de preparación (PDF)» y «Lista de carga (PDF)» en el
+  inventario del evento; el PDF lo genera el servidor.
 - **Rol de plataforma «Finanzas»** (FIN-02): asignable por el dueño en Roles de plataforma, con descripción; al entrar
   lleva a Finanzas de EasiAcc en solo lectura (también ve Métricas SaaS). Soporte y Auditoría siguen reservados.
 - **Kits en cotizaciones** (INV-ADV-03): selector «Kit de inventario» en la nueva cotización con aviso de cuántos caben

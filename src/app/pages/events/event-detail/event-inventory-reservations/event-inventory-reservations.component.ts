@@ -436,4 +436,30 @@ export class EventInventoryReservationsComponent
     }
     return err.status === 403 ? 'No tienes permisos para esta acción.' : 'No se pudo guardar el kit.';
   }
+
+  // ---------------------------------------------------------------- LOG-ADV-01 listas
+
+  readonly downloading = signal<'preparation' | 'loading' | null>(null);
+
+  downloadPickList(kind: 'preparation' | 'loading'): void {
+    if (this.downloading()) return;
+    this.downloading.set(kind);
+    this.error.set('');
+    this.service.downloadPickList(this.eventId, kind)
+      .pipe(finalize(() => this.downloading.set(null)))
+      .subscribe({
+        next: blob => {
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${kind === 'preparation' ? 'preparacion' : 'carga'}-evento-${this.eventId}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        },
+        error: (err: HttpErrorResponse) => this.error.set(err.status === 403
+          ? 'No tienes permiso para consultar el inventario.' : 'No se pudo generar la lista.')
+      });
+  }
 }
