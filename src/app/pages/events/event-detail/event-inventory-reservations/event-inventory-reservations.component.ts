@@ -68,7 +68,7 @@ export class EventInventoryReservationsComponent
   /** Apartado temporal: null = reserva confirmada. */
   readonly holdMinutes = signal<number | null>(null);
 
-  // INV-ADV-01: paquetes
+  // INV-ADV-01: kits
   readonly bundles = signal<InventoryBundle[]>([]);
   readonly eventBundles = signal<EventBundleReservation[]>([]);
   readonly selectedBundleId = signal<number | null>(null);
@@ -370,7 +370,7 @@ export class EventInventoryReservationsComponent
       });
   }
 
-  // ---------------------------------------------------------------- INV-ADV-01 paquetes
+  // ---------------------------------------------------------------- INV-ADV-01 kits
 
   onBundleChange(value: number | null): void {
     this.selectedBundleId.set(value);
@@ -387,7 +387,7 @@ export class EventInventoryReservationsComponent
     if (bundleId === null || !this.eventId) return;
     this.bundlesApi.availabilityForEvent(bundleId, this.eventId).subscribe({
       next: result => { if (version === this.bundleVersion) this.bundleAvailability.set(result); },
-      error: () => { if (version === this.bundleVersion) this.error.set('No se pudo consultar la disponibilidad del paquete.'); }
+      error: () => { if (version === this.bundleVersion) this.error.set('No se pudo consultar la disponibilidad del kit.'); }
     });
   }
 
@@ -401,7 +401,7 @@ export class EventInventoryReservationsComponent
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => {
-          this.success.set('Paquete reservado: sus componentes se agregaron a las reservaciones del evento.');
+          this.success.set('Kit reservado: sus componentes se agregaron a las reservaciones del evento.');
           this.loadData();
         },
         error: (err: HttpErrorResponse) => {
@@ -413,7 +413,7 @@ export class EventInventoryReservationsComponent
 
   releaseBundle(b: EventBundleReservation): void {
     if (!this.canCancel() || b.status !== 'reserved') return;
-    if (!window.confirm(`¿Liberar ${b.quantity} paquete(s) «${b.bundle_name}»? Se restarán sus componentes.`)) return;
+    if (!window.confirm(`¿Liberar ${b.quantity} kit(s) «${b.bundle_name}»? Se restarán sus componentes.`)) return;
     this.saving.set(true);
     this.error.set('');
     this.success.set('');
@@ -421,7 +421,7 @@ export class EventInventoryReservationsComponent
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => {
-          this.success.set('Paquete liberado.');
+          this.success.set('Kit liberado.');
           this.loadData();
         },
         error: (err: HttpErrorResponse) => this.error.set(this.bundleError(err))
@@ -434,6 +434,6 @@ export class EventInventoryReservationsComponent
       const sku = err.error?.sku ? ` (${err.error.sku}: disponibles ${err.error.available})` : '';
       return BUNDLE_ERRORS[code] + (code === 'insufficient_inventory' ? sku : '');
     }
-    return err.status === 403 ? 'No tienes permisos para esta acción.' : 'No se pudo guardar el paquete.';
+    return err.status === 403 ? 'No tienes permisos para esta acción.' : 'No se pudo guardar el kit.';
   }
 }

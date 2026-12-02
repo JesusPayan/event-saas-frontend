@@ -161,6 +161,27 @@
                 </button>
             </div>
 
+            <!-- INV-ADV-03: kits de inventario -->
+            @if (bundles().length) {
+            <div class="flex flex-wrap items-end gap-3 border-b border-slate-200 p-5">
+                <div class="min-w-[16rem] flex-1">
+                    <label for="quote-bundle" class="mb-2 block text-sm font-medium text-slate-700">Kit de inventario</label>
+                    <select id="quote-bundle" class="w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-sm"
+                        [value]="selectedBundleId() ?? ''" (change)="selectBundle($any($event.target).value)">
+                        <option value="">Selecciona un kit</option>
+                        @for (b of bundles(); track b.id) {
+                        <option [value]="b.id">{{ b.name }} ({{ b.code }}){{ b.rental_price ? ' · $' + b.rental_price : '' }}</option>
+                        }
+                    </select>
+                </div>
+                <button type="button" (click)="addBundle()" [disabled]="!selectedBundleId()"
+                    class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50">
+                    + Agregar kit
+                </button>
+                <p class="w-full text-xs text-slate-500">Al aceptar la cotización se reservan los componentes del kit en el evento; si no alcanzan, no se podrá aceptar.</p>
+            </div>
+            }
+
             <!-- CAT-01: catálogo de productos y servicios -->
             <div class="space-y-3 border-b border-slate-200 bg-slate-50 p-5">
                 <div class="inline-flex rounded-lg border border-slate-300 bg-white p-1" role="tablist" aria-label="Origen del catálogo">
@@ -234,7 +255,9 @@
                         } @else {
                         <span class="rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-700">Proveedor: {{ item.get('provider_name')?.value }}</span>
                         }
+                        @if (item.get('pricing_mode')?.value) {
                         <span class="rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-700">{{ pricingLabel(item.get('pricing_mode')?.value) }}</span>
+                        }
                         @if (item.get('price_pending')?.value) {
                         <span class="rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-800">Precio pendiente</span>
                         }
@@ -249,7 +272,17 @@
 
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
 
-                        @if (!item.get('offer_id')?.value && !item.get('network_offer_id')?.value) {
+                        @if (item.get('bundle_id')?.value) {
+                        <div class="md:col-span-3 rounded-lg bg-indigo-50 p-3 text-sm text-indigo-900">
+                            Kit de inventario
+                            @if (bundleMax(i) !== null) { · caben {{ bundleMax(i) }} más en este evento }
+                            @if (bundleShort(i)) {
+                            <span class="ml-2 font-semibold text-red-700" role="alert">La cantidad supera lo disponible: no se podrá aceptar así.</span>
+                            }
+                        </div>
+                        }
+
+                        @if (!item.get('offer_id')?.value && !item.get('network_offer_id')?.value && !item.get('bundle_id')?.value) {
                         <div>
                             <label class="mb-2 block text-sm font-medium text-slate-700">
                                 Tipo *

@@ -168,25 +168,25 @@
       </div>
     </div>
 
-    <!-- INV-ADV-01: paquetes -->
+    <!-- INV-ADV-01: kits -->
     <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-      <h3 class="mb-1 text-lg font-semibold text-gray-900 dark:text-white">Reservar paquete</h3>
-      <p class="mb-5 text-sm text-gray-500">Reserva todos los componentes del paquete a la vez; si alguno no alcanza, no se reserva nada.</p>
+      <h3 class="mb-1 text-lg font-semibold text-gray-900 dark:text-white">Reservar kit</h3>
+      <p class="mb-5 text-sm text-gray-500">Reserva todos los componentes del kit a la vez; si alguno no alcanza, no se reserva nada.</p>
       @if (bundles().length === 0) {
-        <p class="text-sm text-gray-500">No hay paquetes activos. Créalos en Inventario → Paquetes.</p>
+        <p class="text-sm text-gray-500">No hay kits activos. Créalos en Inventario → Kits.</p>
       } @else {
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <label for="bundle-id" class="mb-2 block text-sm font-medium text-gray-900 dark:text-white">Paquete</label>
+            <label for="bundle-id" class="mb-2 block text-sm font-medium text-gray-900 dark:text-white">Kit</label>
             <select id="bundle-id"
               class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
               [ngModel]="selectedBundleId()" (ngModelChange)="onBundleChange($event)" [disabled]="loading() || saving()">
-              <option [ngValue]="null">Selecciona un paquete</option>
+              <option [ngValue]="null">Selecciona un kit</option>
               @for (b of bundles(); track b.id) { <option [ngValue]="b.id">{{ b.name }} ({{ b.code }})</option> }
             </select>
           </div>
           <div>
-            <label for="bundle-quantity" class="mb-2 block text-sm font-medium text-gray-900 dark:text-white">Cantidad de paquetes</label>
+            <label for="bundle-quantity" class="mb-2 block text-sm font-medium text-gray-900 dark:text-white">Cantidad de kits</label>
             <input id="bundle-quantity" type="number" min="1" step="1"
               class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
               [ngModel]="bundleQuantity()" (ngModelChange)="bundleQuantity.set($event)" [disabled]="loading() || saving()">
@@ -194,11 +194,11 @@
         </div>
         @if (bundleAvailability(); as ba) {
           <p class="mt-4 text-sm text-gray-700 dark:text-gray-200">
-            Máximo para este evento: <strong>{{ bundleMax() }}</strong> paquete(s).
+            Máximo para este evento: <strong>{{ bundleMax() }}</strong> kit(s).
           </p>
           <ul class="mt-2 space-y-1 text-xs text-gray-500">
             @for (comp of ba.components; track comp.inventory_item_id) {
-              <li>{{ comp.name }} ({{ comp.sku }}): {{ comp.quantity_per_bundle }} por paquete · {{ comp.quantity_available }} disponibles</li>
+              <li>{{ comp.name }} ({{ comp.sku }}): {{ comp.quantity_per_bundle }} por kit · {{ comp.quantity_available }} disponibles</li>
             }
           </ul>
           @if (bundleQuantity() > bundleMax()) {
@@ -209,7 +209,7 @@
           <button type="button"
             class="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
             [disabled]="!canSaveBundle()" (click)="saveBundle()">
-            {{ currentBundle() ? 'Actualizar paquetes' : 'Reservar paquete' }}
+            {{ currentBundle() ? 'Actualizar kits' : 'Reservar kit' }}
           </button>
         </div>
       }
@@ -223,12 +223,12 @@
 
   @if (eventBundles().length) {
     <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-      <h3 class="mb-3 text-lg font-semibold text-gray-900 dark:text-white">Paquetes del evento</h3>
+      <h3 class="mb-3 text-lg font-semibold text-gray-900 dark:text-white">Kits del evento</h3>
       <ul class="divide-y divide-gray-100">
         @for (b of eventBundles(); track b.id) {
           <li class="flex flex-wrap items-center justify-between gap-3 py-3">
             <span class="font-medium text-gray-900 dark:text-white">{{ b.bundle_name }} <span class="text-xs text-gray-500">({{ b.bundle_code }})</span></span>
-            <span class="text-sm">{{ b.status === 'reserved' ? b.quantity + ' paquete(s)' : 'Liberado' }}</span>
+            <span class="text-sm">{{ b.status === 'reserved' ? b.quantity + ' kit(s)' : 'Liberado' }}</span>
             @if (canCancel() && b.status === 'reserved') {
               <button type="button" class="rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
                 [disabled]="saving()" (click)="releaseBundle(b)">Liberar</button>
