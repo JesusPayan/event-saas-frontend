@@ -33,6 +33,8 @@ export class TenantsComponent {
     if (auth.hasPlatformPermission('platform.orgs.manage')) return '/platform/organizations';
     if (auth.hasPlatformPermission('platform.billing.operate')) return '/platform/subscriptions';
     if (auth.hasPlatformPermission('platform.plans.manage')) return '/platform/prices';
+    // FIN-02: rol «Finanzas» (solo lectura).
+    if (auth.hasPlatformPermission('platform.finance.read')) return '/platform/finance';
     return null;
   });
 
