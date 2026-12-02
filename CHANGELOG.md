@@ -6,6 +6,8 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
 ## [Sin publicar]
 
 ### Añadido
+- **Rol de plataforma «Finanzas»** (FIN-02): asignable por el dueño en Roles de plataforma, con descripción; al entrar
+  lleva a Finanzas de EasiAcc en solo lectura (también ve Métricas SaaS). Soporte y Auditoría siguen reservados.
 - **Kits en cotizaciones** (INV-ADV-03): selector «Kit de inventario» en la nueva cotización con aviso de cuántos caben
   además de lo ya reservado en el evento; mensaje claro si al aceptar faltan componentes.
 - Los paquetes de inventario se muestran como **Kits** (menú Inventario → Kits) para distinguirlos de «Catálogo y

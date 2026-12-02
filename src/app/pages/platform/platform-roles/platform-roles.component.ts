@@ -21,6 +21,7 @@ const ERRORS: Record<string, string> = {
 const ROLE_HELP: Record<string, string> = {
   platform_admin: 'Da de alta organizaciones, gestiona su estado, atiende incidencias y administra promotores.',
   promoter: 'Registra prospectos y comparte su enlace de referido. No ve datos de las organizaciones.',
+  finance: 'Consulta las finanzas y métricas SaaS de EasiAcc en solo lectura. No registra egresos ni administra empresas, planes o cobros.',
 };
 
 type Pending = { kind: 'revoke'; row: RoleAssignment } | { kind: 'revoke-invite'; inv: PlatformInvitation }
@@ -41,7 +42,7 @@ export class PlatformRolesComponent {
   readonly pending = signal<Pending | null>(null);
   readonly labels = ROLE_LABELS;
   readonly help = ROLE_HELP;
-  readonly reserved = ['support', 'finance', 'auditor'];
+  readonly reserved = ['support', 'auditor'];
   readonly assignable = computed(() => this.data()?.assignable ?? []);
   email = '';
   role = 'promoter';
