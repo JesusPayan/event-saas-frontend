@@ -1,0 +1,168 @@
+<section class="space-y-6 p-4 md:p-6">
+  <app-page-header title="Configuración y diseño" description="Tus cambios se guardan como borrador. Publica cuando estés listo.">
+    <div class="flex flex-wrap gap-2">
+      <a routerLink="/website" class="btn-secondary">Volver</a>
+      <button type="button" class="btn-secondary" (click)="save()" [disabled]="busy() || !site()">Guardar borrador</button>
+      <button type="button" class="btn-primary" (click)="publish()" [disabled]="busy() || !site()?.access?.allowed">Publicar</button>
+    </div>
+  </app-page-header>
+
+  @if (error()) { <p role="alert" class="alert-error">{{ error() }}</p> }
+  @if (message()) { <p role="status" class="alert-success">{{ message() }}</p> }
+
+  @if (site(); as s) {
+  <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <!-- Editor -->
+    <div class="card !p-0">
+      <div class="flex gap-1 overflow-x-auto border-b border-gray-200 px-3" role="tablist" aria-label="Secciones de configuración">
+        @for (t of tabs; track t.key) {
+          <button type="button" role="tab" [attr.aria-selected]="tab() === t.key" (click)="tab.set(t.key)"
+            class="whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium"
+            [class]="tab() === t.key ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'">{{ t.label }}</button>
+        }
+      </div>
+      <div class="space-y-4 p-5">
+        @switch (tab()) {
+          @case ('general') {
+            <div><label for="w-name" class="form-label">Nombre comercial *</label>
+              <input id="w-name" class="form-control" maxlength="120" [(ngModel)]="content.brand.business_name"></div>
+            <div><label for="w-tag" class="form-label">Frase corta</label>
+              <input id="w-tag" class="form-control" maxlength="160" placeholder="Bodas, XV años y eventos empresariales" [(ngModel)]="content.brand.tagline"></div>
+            <div><label for="w-slug" class="form-label">Dirección de tu página</label>
+              <div class="flex items-center gap-2"><span class="text-sm text-gray-500">{{ s.public_url.replace(s.slug, '') }}</span>
+                <input id="w-slug" class="form-control font-mono" maxlength="60" [(ngModel)]="slug"></div>
+              <p class="form-hint">Minúsculas, números y guiones. Si cambias la dirección, los enlaces y QR anteriores dejarán de funcionar.</p></div>
+          }
+          @case ('design') {
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div><label for="w-c1" class="form-label">Color principal</label>
+                <div class="flex gap-2"><input id="w-c1" type="color" class="h-10 w-14 rounded border" [(ngModel)]="content.brand.primary_color">
+                  <input class="form-control font-mono" maxlength="7" [(ngModel)]="content.brand.primary_color" aria-label="Color principal en hexadecimal"></div></div>
+              <div><label for="w-c2" class="form-label">Color secundario (encabezados y pie)</label>
+                <div class="flex gap-2"><input id="w-c2" type="color" class="h-10 w-14 rounded border" [(ngModel)]="content.brand.secondary_color">
+                  <input class="form-control font-mono" maxlength="7" [(ngModel)]="content.brand.secondary_color" aria-label="Color secundario en hexadecimal"></div></div>
+            </div>
+            <div><label for="w-font" class="form-label">Tipografía</label>
+              <select id="w-font" class="form-control" [(ngModel)]="content.brand.font">
+                @for (f of s.options.fonts; track f) { <option [value]="f">{{ fontLabels[f] ?? f }}</option> }
+              </select></div>
+            @for (field of [{ k: 'logo', label: 'Logotipo' }, { k: 'favicon', label: 'Ícono del navegador (favicon)' }, { k: 'cover', label: 'Imagen de portada' }]; track field.k) {
+              <div class="rounded-lg border p-3">
+                <p class="form-label">{{ field.label }}</p>
+                <div class="flex flex-wrap items-center gap-3">
+                  @if (mediaUrl($any(content.brand)[field.k]); as url) { <img [src]="url" alt="" class="h-16 w-16 rounded object-cover"> }
+                  <label class="btn-secondary !py-1.5 cursor-pointer">Subir imagen<input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" (change)="uploadBrand($event, $any(field.k))"></label>
+                  @if ($any(content.brand)[field.k]) { <button type="button" class="text-sm text-red-700 hover:underline" (click)="$any(content.brand)[field.k] = null">Quitar</button> }
+                </div>
+                @if (brandMedia().length) {
+                  <div class="mt-2 flex flex-wrap gap-2" role="group" [attr.aria-label]="'Elegir ' + field.label">
+                    @for (m of brandMedia(); track m.id) {
+                      <button type="button" class="rounded border-2" [class]="$any(content.brand)[field.k] === m.id ? 'border-blue-600' : 'border-transparent'"
+                        (click)="$any(content.brand)[field.k] = m.id" [attr.aria-pressed]="$any(content.brand)[field.k] === m.id">
+                        <img [src]="m.url_sm" alt="Imagen {{ m.id }}" class="h-12 w-12 rounded object-cover"></button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+            <div><p class="form-label">Secciones (orden y visibilidad)</p>
+              <ul class="divide-y rounded-lg border">
+                @for (sec of content.sections; track sec.key; let i = $index) {
+                  <li class="flex items-center justify-between gap-2 px-3 py-2">
+                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" [(ngModel)]="sec.enabled"> {{ sectionLabel(sec.key) }}</label>
+                    <span class="flex gap-1">
+                      <button type="button" class="btn-secondary !px-2 !py-1" (click)="moveSection(i, -1)" [disabled]="i === 0" aria-label="Subir">↑</button>
+                      <button type="button" class="btn-secondary !px-2 !py-1" (click)="moveSection(i, 1)" [disabled]="i === content.sections.length - 1" aria-label="Bajar">↓</button>
+                    </span>
+                  </li>
+                }
+              </ul></div>
+          }
+          @case ('texts') {
+            <div><label for="w-ht" class="form-label">Título principal</label><input id="w-ht" class="form-control" maxlength="120" [(ngModel)]="content.hero.title"></div>
+            <div><label for="w-hs" class="form-label">Descripción de portada</label><textarea id="w-hs" class="form-control" rows="2" maxlength="300" [(ngModel)]="content.hero.subtitle"></textarea></div>
+            <div><label for="w-cta" class="form-label">Texto del botón principal</label><input id="w-cta" class="form-control" maxlength="40" [(ngModel)]="content.hero.cta_text"></div>
+            <div><label for="w-ab" class="form-label">Acerca de nosotros</label><textarea id="w-ab" class="form-control" rows="5" maxlength="3000" [(ngModel)]="content.about.text"></textarea></div>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div><label for="w-exp" class="form-label">Experiencia</label><input id="w-exp" class="form-control" maxlength="200" placeholder="Más de 10 años y 800 eventos" [(ngModel)]="content.about.experience"></div>
+              <div><label for="w-cov" class="form-label">Cobertura</label><input id="w-cov" class="form-control" maxlength="300" placeholder="Mazatlán y alrededores" [(ngModel)]="content.about.coverage"></div>
+            </div>
+            <div><label for="w-sp" class="form-label">Especialidades (una por línea)</label><textarea id="w-sp" class="form-control" rows="3" maxlength="1000" [(ngModel)]="content.about.specialties"></textarea></div>
+            <div><label for="w-dif" class="form-label">Por qué elegirnos (una por línea)</label><textarea id="w-dif" class="form-control" rows="3" maxlength="1000" [(ngModel)]="content.about.differentiators"></textarea></div>
+          }
+          @case ('contact') {
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div><label for="w-ph" class="form-label">Teléfono</label><input id="w-ph" class="form-control" type="tel" [(ngModel)]="content.contact.phone"></div>
+              <div><label for="w-wa" class="form-label">WhatsApp</label><input id="w-wa" class="form-control" type="tel" placeholder="+52 669 123 4567" [(ngModel)]="content.contact.whatsapp"></div>
+              <div><label for="w-em" class="form-label">Correo</label><input id="w-em" class="form-control" type="email" [(ngModel)]="content.contact.email"></div>
+              <div><label for="w-hr" class="form-label">Horario</label><input id="w-hr" class="form-control" maxlength="200" [(ngModel)]="content.contact.hours"></div>
+            </div>
+            <div><label for="w-ad" class="form-label">Dirección comercial</label><input id="w-ad" class="form-control" maxlength="300" [(ngModel)]="content.contact.address"></div>
+            <div><label for="w-map" class="form-label">Enlace de ubicación (Google Maps)</label><input id="w-map" class="form-control" placeholder="https://maps.app.goo.gl/…" [(ngModel)]="content.contact.map_url"></div>
+            <div class="grid gap-4 sm:grid-cols-2">
+              @for (net of ['facebook', 'instagram', 'tiktok', 'youtube', 'website']; track net) {
+                <div><label [for]="'w-' + net" class="form-label">{{ socialLabels[net] }}</label>
+                  <input [id]="'w-' + net" class="form-control" placeholder="https://…" [(ngModel)]="$any(content.social)[net]"></div>
+              }
+            </div>
+          }
+          @case ('seo') {
+            <div><label for="w-st" class="form-label">Título en Google (hasta 70)</label><input id="w-st" class="form-control" maxlength="70" [(ngModel)]="content.seo.title"></div>
+            <div><label for="w-sd" class="form-label">Descripción en Google (hasta 170)</label><textarea id="w-sd" class="form-control" rows="3" maxlength="170" [(ngModel)]="content.seo.description"></textarea>
+              <p class="form-hint">{{ content.seo.description.length }}/170</p></div>
+            <div class="rounded-lg border p-3"><p class="form-label">Imagen al compartir en redes</p>
+              <div class="flex items-center gap-3">
+                @if (mediaUrl(content.seo.og_image); as url) { <img [src]="url" alt="" class="h-16 w-24 rounded object-cover"> }
+                <label class="btn-secondary !py-1.5 cursor-pointer">Subir imagen<input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" (change)="uploadBrand($event, 'og_image')"></label>
+                <span class="text-xs text-gray-500">Si no eliges una, se usa la portada.</span>
+              </div></div>
+          }
+          @case ('legal') {
+            <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Este aviso es de <strong>tu empresa</strong> como responsable de los datos de tus prospectos (no es el de EasiAcc). Te recomendamos que lo revise un profesional.</p>
+            <div><label for="w-priv" class="form-label">Aviso de privacidad *</label><textarea id="w-priv" class="form-control" rows="8" maxlength="20000" [(ngModel)]="content.legal.privacy_notice"></textarea></div>
+            <div><label for="w-terms" class="form-label">Términos y condiciones (opcional)</label><textarea id="w-terms" class="form-control" rows="5" maxlength="20000" [(ngModel)]="content.legal.terms"></textarea></div>
+          }
+          @case ('form') {
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" [(ngModel)]="content.quotes.enabled"> Recibir solicitudes de cotización en línea</label>
+            <div><label for="w-wat" class="form-label">Mensaje inicial de WhatsApp</label><input id="w-wat" class="form-control" maxlength="200" [(ngModel)]="content.quotes.whatsapp_text"></div>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" [(ngModel)]="content.notifications.email_enabled"> Avisarme por correo de cada solicitud</label>
+            <div><label for="w-mails" class="form-label">Correos que reciben los avisos (máx. 5)</label><input id="w-mails" class="form-control" [(ngModel)]="emailsText" placeholder="ventas@tuempresa.com">
+              <p class="form-hint">Si lo dejas vacío, avisamos a los administradores de la empresa.</p></div>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- Vista previa -->
+    <div class="card !p-0">
+      <div class="flex items-center justify-between border-b border-gray-200 px-4 py-2">
+        <p class="text-sm font-semibold text-gray-700">Vista previa del borrador</p>
+        <div class="flex gap-1" role="group" aria-label="Dispositivo">
+          <button type="button" class="rounded px-2 py-1 text-sm" [class]="device() === 'desktop' ? 'bg-blue-600 text-white' : 'text-gray-600'" (click)="device.set('desktop')" [attr.aria-pressed]="device() === 'desktop'">Escritorio</button>
+          <button type="button" class="rounded px-2 py-1 text-sm" [class]="device() === 'mobile' ? 'bg-blue-600 text-white' : 'text-gray-600'" (click)="device.set('mobile')" [attr.aria-pressed]="device() === 'mobile'">Móvil</button>
+          <button type="button" class="rounded px-2 py-1 text-sm text-gray-600" (click)="refreshPreview()">Actualizar</button>
+        </div>
+      </div>
+      <div class="flex justify-center bg-slate-100 p-3">
+        @if (preview(); as html) {
+          <iframe title="Vista previa de tu página" sandbox="" [srcdoc]="html" class="rounded-lg border bg-white shadow"
+            [style.width]="device() === 'mobile' ? '390px' : '100%'" style="height: 760px"></iframe>
+        } @else { <p class="p-10 text-sm text-gray-500">Guarda para ver la vista previa.</p> }
+      </div>
+    </div>
+  </div>
+  }
+
+  @if (confirmSlug()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4" role="dialog" aria-modal="true" aria-labelledby="slug-title">
+      <div class="w-full max-w-md space-y-3 rounded-xl bg-white p-6 shadow-xl">
+        <h2 id="slug-title" class="text-lg font-bold text-gray-900">¿Cambiar la dirección de tu página?</h2>
+        <p class="text-sm text-gray-600">Los enlaces y códigos QR que ya compartiste dejarán de funcionar. Tendrás que descargar un QR nuevo.</p>
+        <div class="flex justify-end gap-3">
+          <button type="button" class="btn-secondary" (click)="confirmSlug.set(false)">Cancelar</button>
+          <button type="button" class="btn-primary" (click)="save(true)">Cambiar dirección</button>
+        </div>
+      </div>
+    </div>
+  }
+</section>

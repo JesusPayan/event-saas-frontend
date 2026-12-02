@@ -47,6 +47,33 @@
 
           </div>
 
+          <!-- WEB-01: notificaciones -->
+          @if (auth.tenant()) {
+          <div class="relative">
+            <button type="button" class="relative grid h-10 w-10 place-items-center rounded-lg border border-slate-200 !bg-white !text-slate-700 hover:!bg-slate-50"
+              [attr.aria-label]="'Notificaciones' + (unread() ? ' (' + unread() + ' sin leer)' : '')" [attr.aria-expanded]="bellOpen()" (click)="bellOpen.set(!bellOpen())">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3a1.5 1.5 0 0 0-3 0v1.16A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>
+              @if (unread()) { <span class="absolute -right-1 -top-1 rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">{{ unread() > 9 ? '9+' : unread() }}</span> }
+            </button>
+            @if (bellOpen()) {
+            <div class="absolute right-0 z-50 mt-1 w-80 rounded-xl border border-slate-200 bg-white p-2 shadow-xl" role="menu">
+              <div class="flex items-center justify-between px-2 py-1">
+                <p class="text-sm font-semibold text-slate-800">Notificaciones</p>
+                @if (unread()) { <button type="button" class="text-xs text-blue-700 hover:underline" (click)="readAll()">Marcar todo como leído</button> }
+              </div>
+              <ul class="max-h-80 overflow-y-auto">
+                @for (n of notifications(); track n.id) {
+                  <li><button type="button" role="menuitem" class="w-full rounded-lg px-2 py-2 text-left hover:bg-slate-50" (click)="openNotification(n)">
+                    <p class="text-sm" [class.font-semibold]="!n.read">{{ n.title }}</p>
+                    @if (n.body) { <p class="text-xs text-slate-500">{{ n.body }}</p> }
+                  </button></li>
+                } @empty { <li class="px-2 py-4 text-center text-sm text-slate-500">Sin notificaciones.</li> }
+              </ul>
+            </div>
+            }
+          </div>
+          }
+
           <!-- Menú de usuario -->
           <div class="relative group">
 

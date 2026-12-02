@@ -6,9 +6,11 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
 ## [Sin publicar]
 
 ### Añadido
-- **Métricas SaaS** (PLATFORM-ADV-01): pantalla `/platform/metrics` (Plataforma → Métricas SaaS, permiso
-  `platform.finance.read`) con MRR, ARR, ARPU, empresas que pagan, churn, conversión de pruebas, LTV, CAC,
-  flujo del mes, MRR por plan, cobrado neto de 12 meses y definiciones. Valores sin datos se muestran como «Sin datos».
+- **Mi página web** (WEB-01): resumen con estado, publicación, compartir y QR; configuración y diseño con vista previa
+  en escritorio y móvil; catálogo y paquetes; preguntas frecuentes; galería; solicitudes y prospectos con WhatsApp,
+  seguimiento, disponibilidad, conversión a cliente y cotización precargada en el formulario existente.
+- Campana de notificaciones en el encabezado y panel de plataforma «Páginas web».
+- Proxy y nginx para `/e/`, `/web-media/`, `/web-assets/` y `/e-sitemap.xml`.
 
 ## [1.4.1] — 2026-11-28
 
