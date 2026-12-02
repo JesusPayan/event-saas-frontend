@@ -46,7 +46,8 @@ import {
   Megaphone,
   ArrowLeftRight,
   LayoutGrid,
-  Globe
+  Globe,
+  TrendingUp
 } from 'lucide-angular';
 
 /** Grupos plegables del menú. */
