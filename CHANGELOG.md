@@ -3,6 +3,16 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
+## [Sin publicar]
+
+### Añadido
+- **Paquetes** (INV-ADV-01): pantalla Inventario → Paquetes para crear y editar paquetes con sus componentes, y
+  sección «Reservar paquete» en el inventario del evento con el máximo posible, desglose por componente y liberación.
+- **Tiempos entre eventos** (INV-ADV-02): preparación y limpieza en el formulario del artículo y aviso en la
+  disponibilidad.
+- **Apartados temporales**: reservar como apartado (1 h, 24 h, 3 días o 7 días), estado con vencimiento y botón
+  «Confirmar apartado».
+
 ## [1.4.1] — 2026-11-28
 
 ### Cambiado
