@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
-/** INV-ADV-01: paquetes de inventario (kits) y su reserva por evento. */
+/** INV-ADV-01: kits de inventario (kits) y su reserva por evento. */
 export interface BundleComponent {
   inventory_item_id: number;
   sku?: string;
@@ -34,7 +34,7 @@ export interface BundleAvailability {
   code: string;
   name: string;
   is_active: boolean;
-  /** Con evento: total de paquetes que puede tener ese evento, contando los ya reservados. */
+  /** Con evento: total de kits que puede tener ese evento, contando los ya reservados. */
   bundles_available: number;
   bundles_reserved_in_event?: number;
   components: {
@@ -55,18 +55,18 @@ export interface EventBundleReservation {
 
 /** Mensajes para los códigos de error del servidor. */
 export const BUNDLE_ERRORS: Record<string, string> = {
-  validation_error: 'Revisa los datos del paquete: código, nombre y al menos un componente sin repetir.',
-  duplicate_code: 'Ya existe un paquete con ese código.',
+  validation_error: 'Revisa los datos del kit: código, nombre y al menos un componente sin repetir.',
+  duplicate_code: 'Ya existe un kit con ese código.',
   item_not_found: 'Uno de los artículos ya no existe.',
-  bundle_not_found: 'No encontramos el paquete.',
-  bundle_in_use: 'El paquete tiene reservas activas; libéralas antes de cambiar sus componentes.',
-  bundle_inactive: 'El paquete está inactivo.',
-  item_inactive: 'Uno de los artículos del paquete está inactivo.',
-  insufficient_inventory: 'No hay suficientes componentes disponibles para esa cantidad de paquetes.',
+  bundle_not_found: 'No encontramos el kit.',
+  bundle_in_use: 'El kit tiene reservas activas; libéralas antes de cambiar sus componentes.',
+  bundle_inactive: 'El kit está inactivo.',
+  item_inactive: 'Uno de los artículos del kit está inactivo.',
+  insufficient_inventory: 'No hay suficientes componentes disponibles para esa cantidad de kits.',
   component_on_hold: 'Uno de los componentes tiene un apartado temporal en este evento; confírmalo o cancélalo primero.',
   quantity_below_dispatched: 'No se puede reducir por debajo de lo ya entregado.',
   event_not_reservable: 'El evento está cancelado o terminado.',
-  bundle_not_reserved: 'El paquete no está reservado en este evento.',
+  bundle_not_reserved: 'El kit no está reservado en este evento.',
 };
 
 @Injectable({ providedIn: 'root' })

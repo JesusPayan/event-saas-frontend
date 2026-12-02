@@ -17,7 +17,7 @@ interface BundleForm {
 }
 
 /**
- * INV-ADV-01: paquetes de inventario. Un paquete no tiene existencias propias: al reservarlo en un
+ * INV-ADV-01: kits de inventario. Un kit no tiene existencias propias: al reservarlo en un
  * evento se reservan sus componentes. El servidor valida todo; aquí solo se captura y se muestra.
  */
 @Component({
@@ -55,7 +55,7 @@ export class InventoryBundlesComponent {
       this.bundles.set(bundles.items);
       this.items.set(items.items.filter(i => i.is_active));
     } catch {
-      this.error.set('No se pudieron cargar los paquetes.');
+      this.error.set('No se pudieron cargar los kits.');
     } finally {
       this.loading.set(false);
     }
@@ -103,7 +103,7 @@ export class InventoryBundlesComponent {
       return;
     }
     if (new Set(rows.map(c => c.inventory_item_id)).size !== rows.length) {
-      this.error.set('Cada artículo debe aparecer una sola vez en el paquete.');
+      this.error.set('Cada artículo debe aparecer una sola vez en el kit.');
       return;
     }
     const payload: BundlePayload = {
@@ -116,12 +116,12 @@ export class InventoryBundlesComponent {
     this.error.set('');
     try {
       await firstValueFrom(f.id === null ? this.api.create(payload) : this.api.update(f.id, payload));
-      this.message.set(f.id === null ? 'Paquete creado.' : 'Paquete actualizado.');
+      this.message.set(f.id === null ? 'Kit creado.' : 'Kit actualizado.');
       this.form.set(null);
       await this.load();
     } catch (err: unknown) {
       const code = (err as HttpErrorResponse)?.error?.error as string | undefined;
-      this.error.set((code && BUNDLE_ERRORS[code]) || 'No se pudo guardar el paquete.');
+      this.error.set((code && BUNDLE_ERRORS[code]) || 'No se pudo guardar el kit.');
     } finally {
       this.saving.set(false);
     }

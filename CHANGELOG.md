@@ -6,6 +6,10 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
 ## [Sin publicar]
 
 ### Añadido
+- **Kits en cotizaciones** (INV-ADV-03): selector «Kit de inventario» en la nueva cotización con aviso de cuántos caben
+  además de lo ya reservado en el evento; mensaje claro si al aceptar faltan componentes.
+- Los paquetes de inventario se muestran como **Kits** (menú Inventario → Kits) para distinguirlos de «Catálogo y
+  paquetes» de Mi página web.
 - **Mi página web** (WEB-01): resumen con estado, publicación, compartir y QR; configuración y diseño con vista previa
   en escritorio y móvil; catálogo y paquetes; preguntas frecuentes; galería; solicitudes y prospectos con WhatsApp,
   seguimiento, disponibilidad, conversión a cliente y cotización precargada en el formulario existente.

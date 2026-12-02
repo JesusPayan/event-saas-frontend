@@ -40,3 +40,19 @@ test('temporary holds are optional and confirmable; buffers are captured on the 
   assert.match(form, /name="prep_minutes"/);
   assert.match(form, /name="cleanup_minutes"/);
 });
+
+test('inventory bundles are labeled «Kits» and do not clash with the website catalog', () => {
+  assert.match(sidebar, /routerLink="\/inventory\/bundles"[^>]*>Kits</);
+  assert.match(sidebar, /Catálogo y paquetes/);
+  assert.doesNotMatch(read('src/app/pages/inventory/inventory-bundles/inventory-bundles.component.html'), /[Pp]aquete/);
+});
+
+test('quotes can include kits that reserve components on acceptance (INV-ADV-03)', () => {
+  const formTs = read('src/app/pages/quotes/quote-form/quote-form.ts');
+  const formHtml = read('src/app/pages/quotes/quote-form/quote-form.html');
+  const detail = read('src/app/pages/quotes/quote-detail/quote-detail.ts');
+  assert.match(formTs, /bundle_id: Number\(item\.bundle_id\)/);
+  assert.match(formTs, /availabilityForEvent\(bundleId, eventId\)/);
+  assert.match(formHtml, /\+ Agregar kit/);
+  assert.match(detail, /bundle_unavailable/);
+});

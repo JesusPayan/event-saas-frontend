@@ -39,6 +39,8 @@ export interface QuoteItem {
   supplier_tenant_id?: number | null;
   supplier_name?: string | null;
   network_offer_id?: number | null;
+  /** INV-ADV-03: kit de inventario (partida de tipo custom). */
+  bundle_id?: number | null;
   cost_unit_price?: string | null;
   cost_status?: 'confirmed' | 'pending' | null;
 }
@@ -88,6 +90,7 @@ export interface CreateQuoteItem {
   tax_rate: string;
   offer_id?: number;
   network_offer_id?: number;
+  bundle_id?: number;
   guests?: number;
   hours?: number;
   service_notes?: string;
