@@ -11,6 +11,12 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   seguimiento, disponibilidad, conversión a cliente y cotización precargada en el formulario existente.
 - Campana de notificaciones en el encabezado y panel de plataforma «Páginas web».
 - Proxy y nginx para `/e/`, `/web-media/`, `/web-assets/` y `/e-sitemap.xml`.
+- **Paquetes** (INV-ADV-01): pantalla Inventario → Paquetes para crear y editar paquetes con sus componentes, y
+  sección «Reservar paquete» en el inventario del evento con el máximo posible, desglose por componente y liberación.
+- **Tiempos entre eventos** (INV-ADV-02): preparación y limpieza en el formulario del artículo y aviso en la
+  disponibilidad.
+- **Apartados temporales**: reservar como apartado (1 h, 24 h, 3 días o 7 días), estado con vencimiento y botón
+  «Confirmar apartado».
 
 ## [1.4.1] — 2026-11-28
 

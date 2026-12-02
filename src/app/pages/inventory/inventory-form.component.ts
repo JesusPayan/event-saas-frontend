@@ -99,6 +99,20 @@ import {
             </div>
           </fieldset>
 
+          <fieldset>
+            <legend class="mb-1 text-base font-semibold text-gray-900">Tiempos entre eventos</legend>
+            <p class="form-hint mb-4">El artículo se considera ocupado este tiempo antes y después de cada evento (montaje, traslado, limpieza). Déjalo en 0 si no aplica.</p>
+            <div class="grid gap-5 md:grid-cols-3">
+              <div>
+                <label for="prep_minutes" class="form-label">Preparación (minutos)</label>
+                <input id="prep_minutes" name="prep_minutes" type="number" min="0" max="10080" step="1" class="form-control" [(ngModel)]="model.prep_minutes" />
+              </div>
+              <div>
+                <label for="cleanup_minutes" class="form-label">Limpieza y regreso (minutos)</label>
+                <input id="cleanup_minutes" name="cleanup_minutes" type="number" min="0" max="10080" step="1" class="form-control" [(ngModel)]="model.cleanup_minutes" />
+              </div>
+            </div>
+          </fieldset>
           <div>
             <label for="description" class="form-label">Descripción</label>
             <textarea id="description" name="description" class="form-control" [(ngModel)]="model.description" rows="4"></textarea>
@@ -137,7 +151,9 @@ export class InventoryFormComponent implements OnInit {
     quantity_total: 0,
     unit: 'piece',
     replacement_cost: null,
-    rental_price: null
+    rental_price: null,
+    prep_minutes: 0,
+    cleanup_minutes: 0
   };
 
   ngOnInit(): void {
@@ -180,7 +196,9 @@ export class InventoryFormComponent implements OnInit {
               quantity_total: result.item.quantity_total,
               unit: result.item.unit,
               replacement_cost: result.item.replacement_cost,
-              rental_price: result.item.rental_price
+              rental_price: result.item.rental_price,
+              prep_minutes: result.item.prep_minutes ?? 0,
+              cleanup_minutes: result.item.cleanup_minutes ?? 0
             };
           },
           error: () => {
@@ -215,6 +233,12 @@ export class InventoryFormComponent implements OnInit {
     ) {
       this.error.set('Las existencias deben ser un entero no negativo.');
       return;
+    }
+    for (const minutes of [this.model.prep_minutes ?? 0, this.model.cleanup_minutes ?? 0]) {
+      if (!Number.isInteger(minutes) || minutes < 0 || minutes > 10080) {
+        this.error.set('Los tiempos de preparación y limpieza deben ser minutos enteros entre 0 y 10080 (7 días).');
+        return;
+      }
     }
 
     const request$ = this.itemId !== null

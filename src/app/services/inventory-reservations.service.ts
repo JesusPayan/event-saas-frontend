@@ -30,6 +30,8 @@ export interface InventoryAvailability {
   quantity_reserved: number;
   quantity_available: number;
   is_active?: boolean;
+  prep_minutes?: number;
+  cleanup_minutes?: number;
 }
 
 export interface InventoryReservation {
@@ -38,7 +40,9 @@ export interface InventoryReservation {
   event_id: number;
   inventory_item_id: number;
   quantity: number;
+  /** reserved | held (apartado temporal) | expired | cancelled */
   status: string;
+  expires_at?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -126,15 +130,30 @@ export class InventoryReservationsService {
   saveReservation(
     eventId: number,
     itemId: number,
-    quantity: number
+    quantity: number,
+    holdMinutes: number | null = null
   ): Observable<InventoryReservation> {
 
     return this.http.post<InventoryReservation>(
       `${this.api}/events/${eventId}/reservations`,
       {
         inventory_item_id: itemId,
-        quantity
+        quantity,
+        // INV-ADV-02: apartado temporal; sin el campo la reserva queda confirmada.
+        ...(holdMinutes !== null ? { hold_minutes: holdMinutes } : {})
       }
+    );
+  }
+
+  /** Convierte un apartado vigente en reserva confirmada. */
+  confirmHold(
+    eventId: number,
+    reservationId: number
+  ): Observable<InventoryReservation> {
+
+    return this.http.patch<InventoryReservation>(
+      `${this.api}/events/${eventId}/reservations/${reservationId}/confirm`,
+      {}
     );
   }
 

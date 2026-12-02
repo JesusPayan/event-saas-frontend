@@ -22,6 +22,21 @@ import {
 } from '../../../../services/inventory-reservations.service';
 
 import { AuthService } from '../../../../services/auth.service';
+import {
+  BUNDLE_ERRORS,
+  BundleAvailability,
+  EventBundleReservation,
+  InventoryBundle,
+  InventoryBundlesService
+} from '../../../../services/inventory-bundles.service';
+
+/** INV-ADV-02: duraciones de apartado temporal ofrecidas (minutos). */
+export const HOLD_OPTIONS = [
+  { minutes: 60, label: '1 hora' },
+  { minutes: 24 * 60, label: '24 horas' },
+  { minutes: 72 * 60, label: '3 días' },
+  { minutes: 7 * 24 * 60, label: '7 días' },
+];
 import { EventStatus } from '../../../../models/event.model';
 
 import { EventInventoryMovementsComponent }
@@ -46,7 +61,29 @@ export class EventInventoryReservationsComponent
   @Input({ required: true }) eventStatus!: EventStatus;
 
   private readonly service = inject(InventoryReservationsService);
+  private readonly bundlesApi = inject(InventoryBundlesService);
   readonly auth = inject(AuthService);
+  readonly holdOptions = HOLD_OPTIONS;
+
+  /** Apartado temporal: null = reserva confirmada. */
+  readonly holdMinutes = signal<number | null>(null);
+
+  // INV-ADV-01: paquetes
+  readonly bundles = signal<InventoryBundle[]>([]);
+  readonly eventBundles = signal<EventBundleReservation[]>([]);
+  readonly selectedBundleId = signal<number | null>(null);
+  readonly bundleQuantity = signal(1);
+  readonly bundleAvailability = signal<BundleAvailability | null>(null);
+  private bundleVersion = 0;
+
+  readonly currentBundle = computed(() =>
+    this.eventBundles().find(b => b.bundle_id === this.selectedBundleId() && b.status === 'reserved'));
+  /** El servidor ya calcula el total posible para este evento (incluye lo que tiene reservado). */
+  readonly bundleMax = computed(() => this.bundleAvailability()?.bundles_available ?? 0);
+  readonly canSaveBundle = computed(() =>
+    this.canCreate() && !this.saving() && this.selectedBundleId() !== null && this.bundleAvailability() !== null
+    && Number.isInteger(this.bundleQuantity()) && this.bundleQuantity() > 0
+    && this.bundleQuantity() <= this.bundleMax());
 
   readonly items = signal<InventoryItem[]>([]);
   readonly reservations = signal<InventoryReservation[]>([]);
@@ -67,8 +104,11 @@ export class EventInventoryReservationsComponent
   private availabilityVersion = 0;
 
   readonly activeReservations = computed(() =>
-    this.reservations().filter(r => r.status === 'reserved')
+    this.reservations().filter(r => r.status === 'reserved' || this.isActiveHold(r))
   );
+
+  /** Ya confirmada: no se puede volver apartado. */
+  readonly holdAllowed = computed(() => this.currentReservation()?.status !== 'reserved');
 
   readonly currentReservation = computed(() =>
     this.activeReservations().find(
@@ -117,6 +157,7 @@ export class EventInventoryReservationsComponent
       this.loadData();
     } else if (changes['startsAt'] || changes['endsAt']) {
       this.refreshAvailability();
+      this.refreshBundleAvailability();
     }
   }
 
@@ -131,7 +172,9 @@ export class EventInventoryReservationsComponent
 
     forkJoin({
       items: this.service.getItems(),
-      reservations: this.service.getReservations(currentEventId)
+      reservations: this.service.getReservations(currentEventId),
+      bundles: this.bundlesApi.list(),
+      eventBundles: this.bundlesApi.eventReservations(currentEventId)
     })
       .pipe(finalize(() => {
         if (version === this.loadVersion) {
@@ -150,7 +193,10 @@ export class EventInventoryReservationsComponent
           );
 
           this.reservations.set(result.reservations);
+          this.bundles.set(result.bundles.items);
+          this.eventBundles.set(result.eventBundles.items);
           this.refreshAvailability();
+          this.refreshBundleAvailability();
         },
         error: err => {
           if (version !== this.loadVersion) return;
@@ -212,24 +258,32 @@ export class EventInventoryReservationsComponent
     this.error.set('');
     this.success.set('');
 
+    const hold = this.holdAllowed() ? this.holdMinutes() : null;
+
     this.service.saveReservation(
       this.eventId,
       itemId,
-      this.quantity()
+      this.quantity(),
+      hold
     )
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
-        next: () => {
-          this.success.set('Reservación guardada correctamente.');
+        next: saved => {
+          this.success.set(saved.status === 'held'
+            ? 'Apartado guardado. Confírmalo antes de que venza para conservar las unidades.'
+            : 'Reservación guardada correctamente.');
+          this.holdMinutes.set(null);
           this.loadData();
         },
         error: (err: HttpErrorResponse) => {
           this.error.set(
-            err.status === 409
-              ? 'No hay suficiente inventario para esta reservación.'
-              : err.status === 403
-                ? 'No tienes permisos para guardar reservaciones.'
-                : 'No se pudo guardar la reservación.'
+            err.error?.error === 'reservation_already_confirmed'
+              ? 'La reservación ya está confirmada; no se puede convertir en apartado.'
+              : err.status === 409
+                ? 'No hay suficiente inventario para esta reservación.'
+                : err.status === 403
+                  ? 'No tienes permisos para guardar reservaciones.'
+                  : 'No se pudo guardar la reservación.'
           );
           this.refreshAvailability();
         }
@@ -237,7 +291,7 @@ export class EventInventoryReservationsComponent
   }
 
   cancel(reservation: InventoryReservation): void {
-    if (!this.canCancel() || reservation.status !== 'reserved') return;
+    if (!this.canCancel() || (reservation.status !== 'reserved' && reservation.status !== 'held')) return;
 
     if (!window.confirm(
       `¿Cancelar la reservación de ${reservation.quantity} unidades?`
@@ -277,5 +331,109 @@ export class EventInventoryReservationsComponent
 
   itemSku(itemId: number): string {
     return this.items().find(item => item.id === itemId)?.sku ?? '';
+  }
+
+  // ---------------------------------------------------------------- INV-ADV-02 apartados
+
+  isActiveHold(r: InventoryReservation): boolean {
+    return r.status === 'held' && !!r.expires_at && new Date(r.expires_at).getTime() > Date.now();
+  }
+
+  statusLabel(r: InventoryReservation): string {
+    if (r.status === 'reserved') return 'Reservado';
+    if (r.status === 'held') return this.isActiveHold(r) ? 'Apartado' : 'Apartado vencido';
+    if (r.status === 'expired') return 'Apartado vencido';
+    return 'Cancelado';
+  }
+
+  confirmHold(r: InventoryReservation): void {
+    if (!this.canCreate() || !this.isActiveHold(r)) return;
+    this.saving.set(true);
+    this.error.set('');
+    this.success.set('');
+    this.service.confirmHold(this.eventId, r.id)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () => {
+          this.success.set('Apartado confirmado como reservación.');
+          this.loadData();
+        },
+        error: (err: HttpErrorResponse) => {
+          const code = err.error?.error;
+          this.error.set(code === 'hold_expired'
+            ? 'El apartado ya venció; vuelve a reservar si aún hay disponibilidad.'
+            : code === 'insufficient_inventory'
+              ? 'Ya no hay suficiente inventario para confirmar el apartado.'
+              : 'No se pudo confirmar el apartado.');
+          this.loadData();
+        }
+      });
+  }
+
+  // ---------------------------------------------------------------- INV-ADV-01 paquetes
+
+  onBundleChange(value: number | null): void {
+    this.selectedBundleId.set(value);
+    this.bundleQuantity.set(this.currentBundle()?.quantity ?? 1);
+    this.error.set('');
+    this.success.set('');
+    this.refreshBundleAvailability();
+  }
+
+  refreshBundleAvailability(): void {
+    const version = ++this.bundleVersion;
+    const bundleId = this.selectedBundleId();
+    this.bundleAvailability.set(null);
+    if (bundleId === null || !this.eventId) return;
+    this.bundlesApi.availabilityForEvent(bundleId, this.eventId).subscribe({
+      next: result => { if (version === this.bundleVersion) this.bundleAvailability.set(result); },
+      error: () => { if (version === this.bundleVersion) this.error.set('No se pudo consultar la disponibilidad del paquete.'); }
+    });
+  }
+
+  saveBundle(): void {
+    const bundleId = this.selectedBundleId();
+    if (!this.canSaveBundle() || bundleId === null) return;
+    this.saving.set(true);
+    this.error.set('');
+    this.success.set('');
+    this.bundlesApi.reserve(this.eventId, bundleId, this.bundleQuantity())
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () => {
+          this.success.set('Paquete reservado: sus componentes se agregaron a las reservaciones del evento.');
+          this.loadData();
+        },
+        error: (err: HttpErrorResponse) => {
+          this.error.set(this.bundleError(err));
+          this.refreshBundleAvailability();
+        }
+      });
+  }
+
+  releaseBundle(b: EventBundleReservation): void {
+    if (!this.canCancel() || b.status !== 'reserved') return;
+    if (!window.confirm(`¿Liberar ${b.quantity} paquete(s) «${b.bundle_name}»? Se restarán sus componentes.`)) return;
+    this.saving.set(true);
+    this.error.set('');
+    this.success.set('');
+    this.bundlesApi.release(this.eventId, b.bundle_id)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () => {
+          this.success.set('Paquete liberado.');
+          this.loadData();
+        },
+        error: (err: HttpErrorResponse) => this.error.set(this.bundleError(err))
+      });
+  }
+
+  bundleError(err: HttpErrorResponse): string {
+    const code = err.error?.error as string | undefined;
+    if (code && BUNDLE_ERRORS[code]) {
+      const sku = err.error?.sku ? ` (${err.error.sku}: disponibles ${err.error.available})` : '';
+      return BUNDLE_ERRORS[code] + (code === 'insufficient_inventory' ? sku : '');
+    }
+    return err.status === 403 ? 'No tienes permisos para esta acción.' : 'No se pudo guardar el paquete.';
   }
 }

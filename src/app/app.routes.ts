@@ -387,6 +387,13 @@ export const routes: Routes = [
         canActivate: [moduleGuard('INVENTORY'), permissionGuard('inventory.create')]
       },
       {
+        // INV-ADV-01: paquetes de inventario
+        path: 'inventory/bundles',
+        loadComponent: () => import('./pages/inventory/inventory-bundles/inventory-bundles.component')
+          .then(m => m.InventoryBundlesComponent),
+        canActivate: [moduleGuard('INVENTORY'), permissionGuard('inventory.read')]
+      },
+      {
         path: 'inventory/categories',
         loadComponent: () => import('./pages/inventory/inventory-categories.component').then(m => m.InventoryCategoriesComponent),
         canActivate: [moduleGuard('INVENTORY'), permissionGuard('inventory.read')]
