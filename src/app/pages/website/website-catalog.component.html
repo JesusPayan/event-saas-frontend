@@ -1,0 +1,129 @@
+<section class="space-y-6 p-4 md:p-6">
+  <app-page-header title="Catálogo y paquetes" description="Elige qué productos y servicios de tu catálogo se muestran en tu página. Nunca se muestran costos ni existencias.">
+    <a routerLink="/website" class="btn-secondary">Volver</a>
+  </app-page-header>
+
+  @if (error()) { <p role="alert" class="alert-error">{{ error() }}</p> }
+  @if (message()) { <p role="status" class="alert-success">{{ message() }}</p> }
+
+  <div class="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div class="card !p-0">
+      <div class="border-b border-gray-200 px-5 py-3"><h2 class="font-semibold text-gray-900">En tu página ({{ items().length }})</h2></div>
+      <ul class="divide-y divide-gray-100">
+        @for (item of items(); track item.id) {
+          <li class="flex flex-wrap items-center gap-3 px-5 py-3">
+            @if (item.images[0]) { <img [src]="item.images[0].url" alt="" class="h-14 w-14 rounded object-cover"> }
+            @else { <div class="h-14 w-14 rounded bg-slate-100" aria-hidden="true"></div> }
+            <div class="min-w-0 flex-1">
+              <p class="font-medium text-gray-900">{{ item.name }}
+                @if (item.is_package) { <span class="ml-1 rounded-full bg-purple-100 px-2 py-0.5 text-xs text-purple-800">Paquete</span> }
+                @if (item.featured) { <span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">Destacado</span> }
+              </p>
+              <p class="text-xs text-gray-500">{{ item.category || 'Sin categoría' }} ·
+                @if (item.price) { {{ item.price_prefix }} ${{ item.price | number:'1.2-2' }} {{ item.unit }} } @else { Precio a cotizar }
+                · {{ item.source_type === 'offer' ? 'Catálogo' : 'Inventario' }}</p>
+            </div>
+            <button type="button" class="rounded-full px-2.5 py-0.5 text-xs font-semibold" (click)="togglePublished(item)"
+              [class]="item.published ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'" [attr.aria-pressed]="item.published">
+              {{ item.published ? 'Visible' : 'Oculto' }}</button>
+            <button type="button" class="text-sm font-medium text-blue-700 hover:underline" (click)="edit(item)">Editar</button>
+            <button type="button" class="text-sm font-medium text-red-700 hover:underline" (click)="remove(item)">Quitar</button>
+          </li>
+        } @empty {
+          <li class="px-5 py-10 text-center text-sm text-gray-500">Aún no publicas productos. Elige del panel de la derecha.</li>
+        }
+      </ul>
+    </div>
+
+    <div class="card space-y-3">
+      <h2 class="font-semibold text-gray-900">Agregar desde tu catálogo e inventario</h2>
+      <input class="form-control" placeholder="Buscar…" aria-label="Buscar productos" [ngModel]="sourceFilter()" (ngModelChange)="sourceFilter.set($event)">
+      <ul class="max-h-[28rem] divide-y overflow-y-auto rounded-lg border">
+        @for (src of available(); track src.type + src.id) {
+          <li class="flex items-center justify-between gap-2 px-3 py-2">
+            <div class="min-w-0"><p class="truncate text-sm font-medium">{{ src.name }}</p><p class="text-xs text-gray-500">{{ src.detail }}</p></div>
+            <button type="button" class="btn-secondary !px-2 !py-1 text-sm" (click)="startAdd(src)">Agregar</button>
+          </li>
+        } @empty { <li class="px-3 py-6 text-center text-sm text-gray-500">No hay más productos disponibles. Créalos en Catálogo de servicios o Inventario.</li> }
+      </ul>
+    </div>
+  </div>
+
+  <!-- Preguntas frecuentes -->
+  <div class="card space-y-3">
+    <div class="flex items-center justify-between"><h2 class="font-semibold text-gray-900">Preguntas frecuentes</h2>
+      <button type="button" class="btn-secondary !py-1.5" (click)="editFaq()">+ Agregar pregunta</button></div>
+    <ul class="divide-y rounded-lg border">
+      @for (f of faqs(); track f.id) {
+        <li class="flex items-start justify-between gap-3 px-4 py-3">
+          <div><p class="font-medium">{{ f.question }} @if (!f.published) { <span class="text-xs text-gray-500">(oculta)</span> }</p><p class="text-sm text-gray-600">{{ f.answer }}</p></div>
+          <span class="flex gap-3 text-sm"><button type="button" class="text-blue-700 hover:underline" (click)="editFaq(f)">Editar</button>
+            <button type="button" class="text-red-700 hover:underline" (click)="deleteFaq(f)">Eliminar</button></span>
+        </li>
+      } @empty { <li class="px-4 py-6 text-center text-sm text-gray-500">Sin preguntas. Agrega las dudas más comunes de tus clientes.</li> }
+    </ul>
+  </div>
+
+  @if (form(); as f) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4" role="dialog" aria-modal="true" aria-labelledby="item-title">
+      <form class="max-h-full w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl bg-white p-6 shadow-xl" (ngSubmit)="saveItem()">
+        <h2 id="item-title" class="text-lg font-bold text-gray-900">{{ f.id ? 'Editar' : 'Publicar' }} producto o servicio</h2>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div class="sm:col-span-2"><label for="i-name" class="form-label">Nombre público *</label>
+            <input id="i-name" name="name" class="form-control" maxlength="180" required [ngModel]="f.public_name" (ngModelChange)="patch({ public_name: $event })"></div>
+          <div class="sm:col-span-2"><label for="i-desc" class="form-label">Descripción comercial</label>
+            <textarea id="i-desc" name="desc" class="form-control" rows="3" maxlength="2000" [ngModel]="f.public_description" (ngModelChange)="patch({ public_description: $event })"></textarea></div>
+          <div><label for="i-cat" class="form-label">Categoría pública</label>
+            <input id="i-cat" name="cat" class="form-control" maxlength="80" placeholder="Mobiliario, Decoración…" [ngModel]="f.category_label" (ngModelChange)="patch({ category_label: $event })"></div>
+          <div><label for="i-price" class="form-label">Precio público (opcional)</label>
+            <input id="i-price" name="price" class="form-control" inputmode="decimal" placeholder="Déjalo vacío para «Precio a cotizar»" [ngModel]="f.public_price" (ngModelChange)="patch({ public_price: $event })">
+            <p class="form-hint">Lo que ve el visitante. No cambia tu precio interno.</p></div>
+          <div><label for="i-pre" class="form-label">Antes del precio</label>
+            <input id="i-pre" name="pre" class="form-control" maxlength="20" placeholder="Desde" [ngModel]="f.price_prefix" (ngModelChange)="patch({ price_prefix: $event })"></div>
+          <div><label for="i-unit" class="form-label">Unidad</label>
+            <input id="i-unit" name="unit" class="form-control" maxlength="40" placeholder="por pieza, por persona…" [ngModel]="f.unit_label" (ngModelChange)="patch({ unit_label: $event })"></div>
+          <div><label for="i-max" class="form-label">Cantidad máxima solicitable</label>
+            <input id="i-max" name="max" type="number" min="1" class="form-control" [ngModel]="f.max_quantity" (ngModelChange)="patch({ max_quantity: $event })"></div>
+          <div><label for="i-ord" class="form-label">Orden</label>
+            <input id="i-ord" name="ord" type="number" min="0" class="form-control" [ngModel]="f.sort_order" (ngModelChange)="patch({ sort_order: $event })"></div>
+        </div>
+        <div class="flex flex-wrap gap-4 text-sm">
+          <label class="flex items-center gap-2"><input type="checkbox" name="pub" [ngModel]="f.published" (ngModelChange)="patch({ published: $event })"> Visible</label>
+          <label class="flex items-center gap-2"><input type="checkbox" name="feat" [ngModel]="f.featured" (ngModelChange)="patch({ featured: $event })"> Destacado</label>
+          <label class="flex items-center gap-2"><input type="checkbox" name="quot" [ngModel]="f.quotable" (ngModelChange)="patch({ quotable: $event })"> Se puede pedir en la cotización</label>
+          <label class="flex items-center gap-2"><input type="checkbox" name="pkg" [ngModel]="f.is_package" (ngModelChange)="patch({ is_package: $event })"> Es un paquete</label>
+        </div>
+        @if (f.is_package) {
+          <div><label for="i-inc" class="form-label">¿Qué incluye? (una línea por elemento)</label>
+            <textarea id="i-inc" name="inc" class="form-control" rows="4" maxlength="2000" [ngModel]="f.package_includes" (ngModelChange)="patch({ package_includes: $event })"></textarea></div>
+        }
+        <div><p class="form-label">Fotografías (hasta 4)</p>
+          <div class="flex flex-wrap items-center gap-2">
+            @for (m of media(); track m.id) {
+              <button type="button" class="rounded border-2" [class]="f.media_ids.includes(m.id) ? 'border-blue-600' : 'border-transparent'"
+                (click)="toggleMedia(m.id)" [attr.aria-pressed]="f.media_ids.includes(m.id)"><img [src]="m.url_sm" alt="Foto {{ m.id }}" class="h-14 w-14 rounded object-cover"></button>
+            }
+            <label class="btn-secondary !py-1.5 cursor-pointer">Subir foto<input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" (change)="uploadItemImage($event)"></label>
+          </div></div>
+        @if (error()) { <p role="alert" class="alert-error">{{ error() }}</p> }
+        <div class="flex justify-end gap-3">
+          <button type="button" class="btn-secondary" (click)="form.set(null)">Cancelar</button>
+          <button type="submit" class="btn-primary" [disabled]="busy() || !f.public_name.trim()">Guardar</button>
+        </div>
+      </form>
+    </div>
+  }
+
+  @if (faqForm(); as q) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4" role="dialog" aria-modal="true" aria-labelledby="faq-title">
+      <form class="w-full max-w-lg space-y-3 rounded-xl bg-white p-6 shadow-xl" (ngSubmit)="saveFaq()">
+        <h2 id="faq-title" class="text-lg font-bold">Pregunta frecuente</h2>
+        <div><label for="q-q" class="form-label">Pregunta</label><input id="q-q" name="q" class="form-control" maxlength="300" [ngModel]="q.question" (ngModelChange)="patchFaq({ question: $event })"></div>
+        <div><label for="q-a" class="form-label">Respuesta</label><textarea id="q-a" name="a" class="form-control" rows="4" maxlength="2000" [ngModel]="q.answer" (ngModelChange)="patchFaq({ answer: $event })"></textarea></div>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="p" [ngModel]="q.published" (ngModelChange)="patchFaq({ published: $event })"> Visible</label>
+        <div class="flex justify-end gap-3"><button type="button" class="btn-secondary" (click)="faqForm.set(null)">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar</button></div>
+      </form>
+    </div>
+  }
+</section>

@@ -6,6 +6,11 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
 ## [Sin publicar]
 
 ### Añadido
+- **Mi página web** (WEB-01): resumen con estado, publicación, compartir y QR; configuración y diseño con vista previa
+  en escritorio y móvil; catálogo y paquetes; preguntas frecuentes; galería; solicitudes y prospectos con WhatsApp,
+  seguimiento, disponibilidad, conversión a cliente y cotización precargada en el formulario existente.
+- Campana de notificaciones en el encabezado y panel de plataforma «Páginas web».
+- Proxy y nginx para `/e/`, `/web-media/`, `/web-assets/` y `/e-sitemap.xml`.
 - **Paquetes** (INV-ADV-01): pantalla Inventario → Paquetes para crear y editar paquetes con sus componentes, y
   sección «Reservar paquete» en el inventario del evento con el máximo posible, desglose por componente y liberación.
 - **Tiempos entre eventos** (INV-ADV-02): preparación y limpieza en el formulario del artículo y aviso en la

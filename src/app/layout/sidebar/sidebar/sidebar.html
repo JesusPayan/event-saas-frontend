@@ -106,6 +106,29 @@
     </a>
     }
 
+    <!-- WEB-01: Mi página web (plegable) -->
+    @if (showWebsite()) {
+    <button type="button" class="menu-toggle" [class.expanded]="isOpen('website')" [attr.aria-expanded]="isOpen('website')"
+      aria-controls="website-submenu" (click)="toggle('website')">
+      <lucide-icon [img]="icons.website" [size]="18" />
+      <span class="menu-label">Mi página web</span>
+      <lucide-icon [img]="isOpen('website') ? icons.down : icons.right" [size]="16" />
+    </button>
+    @if (isOpen('website')) {
+    <div id="website-submenu" class="submenu">
+      @if (auth.hasPermission('website.manage')) {
+      <a routerLink="/website" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobile()">Resumen</a>
+      <a routerLink="/website/settings" routerLinkActive="active" (click)="closeMobile()">Configuración y diseño</a>
+      <a routerLink="/website/catalog" routerLinkActive="active" (click)="closeMobile()">Catálogo y paquetes</a>
+      <a routerLink="/website/gallery" routerLinkActive="active" (click)="closeMobile()">Galería</a>
+      }
+      @if (auth.hasPermission('website.requests')) {
+      <a routerLink="/website/requests" routerLinkActive="active" (click)="closeMobile()">Solicitudes y prospectos</a>
+      }
+    </div>
+    }
+    }
+
     <!-- Inventario y logística (plegable) -->
     @if (showInventory() || showLogistics()) {
     <div class="menu-heading">Inventario y logística</div>
@@ -205,6 +228,10 @@
       @if (auth.hasPlatformPermission('platform.orgs.manage')) {
       <a routerLink="/platform/organizations" routerLinkActive="active" (click)="closeMobile()">
         @if (!hasTenant()) { <lucide-icon [img]="icons.organizations" [size]="18" /> } <span>Organizaciones</span></a>
+      }
+      @if (auth.hasPlatformPermission('platform.orgs.manage')) {
+      <a routerLink="/platform/websites" routerLinkActive="active" (click)="closeMobile()">
+        @if (!hasTenant()) { <lucide-icon [img]="icons.website" [size]="18" /> } <span>Páginas web</span></a>
       }
       @if (auth.hasPlatformPermission('platform.finance.read')) {
       <a routerLink="/platform/finance" routerLinkActive="active" (click)="closeMobile()">

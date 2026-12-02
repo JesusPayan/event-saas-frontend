@@ -13,12 +13,13 @@ import {
   ReactiveFormsModule,
   Validators
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { QuotesService } from '../../../services/quotes';
 
 import { AuthService } from '../../../services/auth.service';
-import { distinctUntilChanged, finalize } from 'rxjs';
+import { distinctUntilChanged, finalize, forkJoin } from 'rxjs';
+import { QuoteDraft, WebsiteService } from '../../../services/website.service';
 import { ClientsService } from '../../../services/clients.service';
 import { EventsService } from '../../../services/events.service';
 import { Client } from '../../../models/client.model';
@@ -271,7 +272,48 @@ onInventorySelected(index: number): void {
 }
 
 
+  // WEB-01: cotización a partir de una solicitud de la página web (mismo flujo de siempre).
+  private readonly route = inject(ActivatedRoute);
+  private readonly websiteService = inject(WebsiteService);
+  readonly fromRequest = signal<number | null>(null);
+
+  private prefillFromRequest(requestId: number): void {
+    this.websiteService.quoteDraft(requestId).subscribe({
+      next: ({ draft }) => this.applyDraft(requestId, draft),
+      error: (err: HttpErrorResponse) => this.error.set(err.error?.error === 'event_date_required'
+        ? 'La solicitud no tiene fecha de evento.' : 'No se pudo preparar la cotización desde la solicitud.'),
+    });
+  }
+
+  private applyDraft(requestId: number, draft: QuoteDraft): void {
+    forkJoin({ client: this.clientsService.getById(draft.client_id), event: this.eventsService.getById(draft.event_id) })
+      .subscribe(({ client, event }) => {
+        this.fromRequest.set(requestId);
+        if (!this.clients().some(c => c.id === client.id)) this.clients.update(list => [client, ...list]);
+        this.form.controls.client_id.setValue(client.id);
+        this.events.update(list => list.some(e => e.id === event.id) ? list : [event, ...list]);
+        this.form.controls.event_id.setValue(event.id);
+        this.form.patchValue({ notes: draft.notes, valid_until: draft.valid_until });
+        this.items.clear();
+        for (const item of draft.items) {
+          const group = this.createItem();
+          group.patchValue({
+            item_type: item.item_type ?? (item.inventory_item_id ? 'inventory' : 'custom'),
+            offer_id: item.offer_id ?? null, inventory_item_id: item.inventory_item_id ?? null,
+            description: item.description, quantity: item.quantity,
+            unit_price: item.unit_price !== undefined ? Number(item.unit_price) : 0,
+            price_pending: !!item.price_pending, provider_name: 'Mi empresa',
+            needs_confirmation: item.item_type === 'service',
+          });
+          this.items.push(group);
+        }
+        if (!this.items.length) this.items.push(this.createItem());
+      });
+  }
+
   ngOnInit(): void {
+    const requestId = Number(this.route.snapshot.queryParamMap.get('fromRequest'));
+    if (requestId > 0) this.prefillFromRequest(requestId);
     this.loadClients();
     this.loadInventory();
     this.platformService.categories().subscribe({ next: r => this.catalogCategories.set(r.items) });
@@ -543,6 +585,14 @@ const payload: CreateQuotePayload = {
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: quote => {
+          const requestId = this.fromRequest();
+          if (requestId) {
+            // Liga la cotización a la solicitud web (no bloquea si falla).
+            this.websiteService.updateRequest(requestId, { quote_id: quote.id })
+              .subscribe({ complete: () => this.router.navigate(['/quotes', quote.id]),
+                error: () => this.router.navigate(['/quotes', quote.id]) });
+            return;
+          }
           this.router.navigate(['/quotes', quote.id]);
         },
         error: (err: HttpErrorResponse) => {
