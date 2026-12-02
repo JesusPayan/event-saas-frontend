@@ -3,11 +3,22 @@
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <h1 class="text-2xl font-bold text-slate-900">
-                Nueva cotización
+                {{ editId() ? 'Editar cotización ' + editingNumber() : 'Nueva cotización' }}
             </h1>
             <p class="mt-1 text-sm text-slate-500">
-                Crea una propuesta comercial para tu cliente.
+                {{ editId() ? 'Al guardar se conserva la versión anterior en el historial.' : 'Crea una propuesta comercial para tu cliente.' }}
             </p>
+            @if (!editId() && templates().length) {
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <label for="quote-template" class="text-sm font-medium text-slate-700">Usar plantilla</label>
+                <select id="quote-template" class="rounded-lg border border-slate-300 bg-white p-2 text-sm"
+                    (change)="applyTemplate($any($event.target).value)">
+                    <option value="">Selecciona una plantilla</option>
+                    @for (t of templates(); track t.id) { <option [value]="t.id">{{ t.name }} ({{ t.item_count }} partidas)</option> }
+                </select>
+                @if (appliedTemplate()) { <span class="text-xs text-slate-500">Partidas de «{{ appliedTemplate() }}»; puedes ajustarlas.</span> }
+            </div>
+            }
             @if (fromRequest()) {
             <p class="mt-2 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">Precargada desde una solicitud de tu página web.
                 Revisa cantidades, precios, descuentos e impuestos antes de guardar.</p>
@@ -540,6 +551,15 @@
         </div>
 
         <!-- ACCIONES -->
+        @if (editId()) {
+        <div class="rounded-xl border border-slate-200 bg-white p-5">
+            <label for="change-note" class="mb-2 block text-sm font-medium text-slate-700">Motivo del cambio (opcional)</label>
+            <input id="change-note" class="w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5 text-sm" maxlength="500"
+                [value]="changeNote" (input)="changeNote = $any($event.target).value"
+                placeholder="El cliente pidió menos invitados…">
+            <p class="mt-1 text-xs text-slate-500">Queda en el historial de la cotización junto con la versión anterior.</p>
+        </div>
+        }
         <div class="flex justify-end gap-3 pb-8">
 
             <a routerLink="/quotes"
@@ -549,7 +569,7 @@
 
             <button type="submit" [disabled]="saving() || !auth.hasPermission('quotes.create')"
                 class="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">
-                {{ saving() ? 'Guardando...' : 'Guardar cotización' }}
+                {{ saving() ? 'Guardando...' : (editId() ? 'Guardar cambios' : 'Guardar cotización') }}
             </button>
 
         </div>

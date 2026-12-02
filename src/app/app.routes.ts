@@ -371,6 +371,17 @@ export const routes: Routes = [
 },
 
 {
+  // SALES-ADV-02: editar con versiones (borrador o enviada)
+  path: 'quotes/:id/edit',
+  loadComponent: () =>
+    import('./pages/quotes/quote-form/quote-form')
+      .then(m => m.QuoteForm),
+  canActivate: [
+    permissionGuard('quotes.create')
+  ]
+},
+
+{
   path: 'quotes/:id',
   loadComponent: () =>
     import('./pages/quotes/quote-detail/quote-detail')

@@ -3,6 +3,13 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
+## [Sin publicar]
+
+### Añadido
+- **Edición de cotizaciones** (SALES-ADV-02): botón «Editar» (borrador o enviada) que reutiliza el formulario con
+  cliente y evento bloqueados y motivo del cambio; «Versiones» con la foto de cada versión anterior; «Duplicar»;
+  «Guardar como plantilla» y selector «Usar plantilla» en la nueva cotización.
+
 ## [1.5.0] — 2026-12-02
 
 Sprints S1–S3 del roadmap competitivo (COMP-00). Requiere el backend v1.5.0.
