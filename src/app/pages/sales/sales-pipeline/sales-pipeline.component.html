@@ -1,0 +1,140 @@
+<section class="space-y-5 p-4 md:p-6">
+  <app-page-header title="Pipeline de ventas"
+    description="Oportunidades de la página web y las que registra tu equipo, por etapa, con valor y probabilidad.">
+    @if (canEdit()) {
+      <button type="button" class="btn-primary" (click)="openCreate()">+ Nueva oportunidad</button>
+    }
+  </app-page-header>
+
+  @if (error()) { <p role="alert" class="alert-error">{{ error() }}</p> }
+  @if (message()) { <p role="status" class="alert-success">{{ message() }}</p> }
+
+  @if (board(); as b) {
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Resumen del pipeline">
+      <div class="card !p-4"><p class="text-xs text-gray-500">Oportunidades abiertas</p><p class="text-xl font-bold">{{ b.totals.open_count }}</p></div>
+      <div class="card !p-4"><p class="text-xs text-gray-500">Valor abierto</p><p class="text-xl font-bold">{{ money(b.totals.open_value) }}</p></div>
+      <div class="card !p-4"><p class="text-xs text-gray-500">Valor ponderado (por probabilidad)</p><p class="text-xl font-bold text-blue-700">{{ money(b.totals.open_weighted_value) }}</p></div>
+      <div class="card !p-4"><p class="text-xs text-gray-500">Ganadas · tasa de cierre</p>
+        <p class="text-xl font-bold">{{ b.totals.won_count }} · {{ b.totals.win_rate === null ? 'Sin datos' : b.totals.win_rate + ' %' }}</p></div>
+    </div>
+  }
+
+  <form class="card flex flex-wrap items-end gap-3 !p-3" (ngSubmit)="load()" aria-label="Filtros del pipeline">
+    <div>
+      <label for="pf-search" class="form-label">Buscar</label>
+      <input id="pf-search" class="form-control" name="search" [(ngModel)]="filters.search" placeholder="Nombre, folio o título">
+    </div>
+    <div>
+      <label for="pf-assigned" class="form-label">Responsable</label>
+      <select id="pf-assigned" class="form-control" name="assigned" [(ngModel)]="filters.assigned">
+        <option value="">Todos</option><option value="me">Mías</option><option value="none">Sin asignar</option>
+      </select>
+    </div>
+    <div>
+      <label for="pf-origin" class="form-label">Origen</label>
+      <select id="pf-origin" class="form-control" name="origin" [(ngModel)]="filters.origin">
+        <option value="">Todos</option><option value="web">Página web</option><option value="manual">Registradas por el equipo</option>
+      </select>
+    </div>
+    <button type="submit" class="btn-secondary" [disabled]="loading()">Aplicar</button>
+  </form>
+
+  @if (creating(); as f) {
+    <form class="card space-y-4" (ngSubmit)="create()" aria-label="Nueva oportunidad">
+      <h2 class="text-base font-semibold">Nueva oportunidad</h2>
+      <div class="grid gap-3 md:grid-cols-3">
+        <div><label for="no-name" class="form-label">Prospecto *</label><input id="no-name" class="form-control" name="full_name" [(ngModel)]="f.full_name" required maxlength="180"></div>
+        <div><label for="no-email" class="form-label">Correo</label><input id="no-email" type="email" class="form-control" name="email" [(ngModel)]="f.email" maxlength="254"></div>
+        <div><label for="no-phone" class="form-label">Teléfono</label><input id="no-phone" class="form-control" name="phone" [(ngModel)]="f.phone" maxlength="30"></div>
+        <div><label for="no-title" class="form-label">Título</label><input id="no-title" class="form-control" name="title" [(ngModel)]="f.title" maxlength="180" placeholder="Boda Martínez"></div>
+        <div><label for="no-date" class="form-label">Fecha del evento</label><input id="no-date" type="date" class="form-control" name="event_date" [(ngModel)]="f.event_date"></div>
+        <div><label for="no-value" class="form-label">Valor estimado (MXN)</label><input id="no-value" type="number" min="0" step="0.01" class="form-control" name="estimated_value" [(ngModel)]="f.estimated_value"></div>
+        <div><label for="no-prob" class="form-label">Probabilidad (%)</label><input id="no-prob" type="number" min="0" max="100" step="1" class="form-control" name="probability" [(ngModel)]="f.probability" placeholder="Según la etapa"></div>
+        <div><label for="no-source" class="form-label">Origen del contacto</label>
+          <select id="no-source" class="form-control" name="source" [(ngModel)]="f.source">
+            @for (s of sources; track s) { <option [value]="s">{{ sourceLabels[s] }}</option> }
+          </select></div>
+        <div><label for="no-stage" class="form-label">Etapa inicial</label>
+          <select id="no-stage" class="form-control" name="stage" [(ngModel)]="f.stage">
+            @for (s of stages().slice(0, 6); track s.stage) { <option [value]="s.stage">{{ s.label }}</option> }
+          </select></div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn-secondary" (click)="creating.set(null)">Cancelar</button>
+        <button type="submit" class="btn-primary" [disabled]="busy()">Guardar oportunidad</button>
+      </div>
+    </form>
+  }
+
+  @if (lostTarget(); as t) {
+    <div class="card space-y-3 border-red-200" role="dialog" aria-labelledby="lost-title">
+      <h2 id="lost-title" class="text-base font-semibold">Marcar «{{ t.title || t.lead_name }}» como perdida</h2>
+      <label for="lost-reason" class="form-label">Motivo *</label>
+      <input id="lost-reason" class="form-control" [(ngModel)]="lostReason" maxlength="500" placeholder="Eligió otro proveedor, sin presupuesto…">
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn-secondary" (click)="lostTarget.set(null)">Cancelar</button>
+        <button type="button" class="btn-primary" [disabled]="lostReason.trim().length < 3 || busy()" (click)="confirmLost()">Confirmar</button>
+      </div>
+    </div>
+  }
+
+  @if (loading() && !board()) {
+    <p class="text-sm text-gray-500" role="status">Cargando pipeline…</p>
+  } @else if (board(); as b) {
+    @if (b.truncated) { <p class="text-xs text-amber-700">Se muestran las 1000 oportunidades más recientes; usa los filtros.</p> }
+    <div class="flex gap-3 overflow-x-auto pb-3" aria-label="Tablero de oportunidades">
+      @for (column of b.columns; track column.stage) {
+        <div class="flex w-72 shrink-0 flex-col rounded-xl border border-gray-200 bg-gray-50"
+          (dragover)="onDragOver($event)" (drop)="onDrop(column.stage)" [attr.aria-label]="column.label">
+          <div class="border-b border-gray-200 p-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold">{{ column.label }}</h2>
+              <span class="rounded-full bg-white px-2 text-xs font-semibold text-gray-600">{{ column.count }}</span>
+            </div>
+            <p class="mt-1 text-xs text-gray-500">{{ money(column.value) }} · ponderado {{ money(column.weighted_value) }}</p>
+          </div>
+          <ul class="flex min-h-24 flex-col gap-2 p-2">
+            @for (card of column.cards; track card.id) {
+              <li class="rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-sm"
+                [attr.draggable]="canEdit()" (dragstart)="onDragStart(card)">
+                <div class="flex items-start justify-between gap-2">
+                  <p class="font-semibold">{{ card.title || card.lead_name }}</p>
+                  <span class="shrink-0 rounded bg-gray-100 px-1.5 text-[10px] uppercase text-gray-600">{{ card.origin === 'web' ? 'Web' : 'Equipo' }}</span>
+                </div>
+                @if (card.title) { <p class="text-xs text-gray-500">{{ card.lead_name }}</p> }
+                <p class="mt-1 text-xs text-gray-500">{{ card.folio }}{{ card.event_date ? ' · ' + (card.event_date | date:'dd/MM/yyyy') : '' }}</p>
+                <p class="mt-2" [attr.title]="valueHint(card)">
+                  <span class="font-semibold">{{ money(card.value) }}</span>
+                  <span class="text-xs text-gray-500"> · {{ card.probability }} %{{ card.probability_is_default ? ' (etapa)' : '' }}</span>
+                </p>
+                @if (card.value_source === 'none') { <p class="text-xs text-amber-700">Sin valor capturado</p> }
+                @if (card.assigned_email) { <p class="text-xs text-gray-500">Responsable: {{ card.assigned_email }}</p> }
+                @if (card.next_contact_at) { <p class="text-xs text-gray-500">Próximo contacto: {{ card.next_contact_at | date:'dd/MM HH:mm' }}</p> }
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                  @if (canEdit()) {
+                    <label class="sr-only" [for]="'stage-' + card.id">Mover a</label>
+                    <select class="rounded border border-gray-300 bg-white px-1 py-0.5 text-xs" [id]="'stage-' + card.id"
+                      (change)="move(card, $any($event.target).value)" [disabled]="busy()">
+                      @for (s of stages(); track s.stage) { <option [value]="s.stage" [selected]="s.stage === card.stage">{{ s.label }}</option> }
+                    </select>
+                    <label class="sr-only" [for]="'prob-' + card.id">Probabilidad</label>
+                    <input class="w-14 rounded border border-gray-300 px-1 py-0.5 text-xs" type="number" min="0" max="100"
+                      [id]="'prob-' + card.id" [value]="card.probability" (change)="setProbability(card, $any($event.target).value)"
+                      [disabled]="busy()" title="Probabilidad (%)">
+                    <label class="sr-only" [for]="'val-' + card.id">Valor estimado</label>
+                    <input class="w-24 rounded border border-gray-300 px-1 py-0.5 text-xs" type="number" min="0" step="0.01"
+                      [id]="'val-' + card.id" [value]="card.value_source === 'estimated' ? card.value : ''"
+                      placeholder="Valor" (change)="setValue(card, $any($event.target).value)" [disabled]="busy()" title="Valor estimado (MXN)">
+                  }
+                  @if (link(card); as l) { <a [routerLink]="l" class="text-xs font-medium">Ver</a> }
+                </div>
+              </li>
+            } @empty {
+              <li class="p-2 text-center text-xs text-gray-400">Sin oportunidades</li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  }
+</section>

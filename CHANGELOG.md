@@ -6,6 +6,9 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
 ## [Sin publicar]
 
 ### Añadido
+- **Pipeline de ventas** (SALES-ADV-01): Ventas → Pipeline de ventas, tablero por etapa con valor, probabilidad y
+  ponderado por columna, resumen (abiertas, valor, ponderado, tasa de cierre), filtros, alta de oportunidades,
+  mover tarjetas arrastrando o con selector (motivo obligatorio al perder) y edición de valor y probabilidad.
 - **Listas de preparación y de carga** (LOG-ADV-01): botones «Lista de preparación (PDF)» y «Lista de carga (PDF)» en el
   inventario del evento; el PDF lo genera el servidor.
 - **Rol de plataforma «Finanzas»** (FIN-02): asignable por el dueño en Roles de plataforma, con descripción; al entrar
