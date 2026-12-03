@@ -3,6 +3,13 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
+## [Sin publicar]
+
+### Seguridad
+- `npm audit fix` (sin cambios de versión mayor): corrige el aviso crítico de `cross-spawn` y otros de herramientas de
+  desarrollo. Las dependencias que se despliegan siguen sin vulnerabilidades (`npm audit --omit=dev`). Los avisos
+  restantes (10 moderados, 1 alto en `tar`) vienen de Angular CLI 20 y requieren subir a la v22.
+
 ## [1.6.1] — 2026-12-02
 
 Mantenimiento del frontend; compatible con el backend v1.6.0 (sin cambios de API ni migraciones).
