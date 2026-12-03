@@ -3,7 +3,9 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
-## [Sin publicar]
+## [1.6.2] — 2026-12-03
+
+Mantenimiento; compatible con el backend v1.6.2 (sin cambios de API ni migraciones).
 
 ### Seguridad
 - `npm audit fix` (sin cambios de versión mayor): corrige el aviso crítico de `cross-spawn` y otros de herramientas de
