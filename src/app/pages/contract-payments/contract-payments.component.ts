@@ -8,8 +8,20 @@ import { AuthService } from '../../services/auth.service';
 import { ContractsService, GeneratedContract } from '../../services/contracts.service';
 import {
   ContractPaymentsService, ContractPayment, ContractPaymentBalance, CreatePaymentRequest,
-  OnlinePaymentsStatus, PaymentAudit, PaymentLink, PaymentType
+  InstallmentInput, OnlinePaymentsStatus, PaymentAudit, PaymentInstallment, PaymentLink, PaymentSchedule, PaymentType
 } from '../../services/contract-payments.service';
+
+// PAY-02: mensajes de validación del calendario.
+const SCHEDULE_ERRORS: Record<string, string> = {
+  schedule_exceeds_total: 'La suma de los plazos excede el total del contrato.',
+  due_dates_out_of_order: 'Ordena los plazos por fecha de vencimiento.',
+  invalid_due_date: 'Revisa las fechas de vencimiento.',
+  invalid_amount: 'Cada plazo debe tener un importe positivo con máximo dos decimales.',
+  too_many_installments: 'El calendario admite como máximo 24 plazos.',
+  contract_not_editable: 'Solo se puede modificar el calendario de contratos en borrador o activos.'
+};
+
+interface DraftInstallment { label: string; due_date: string; amount: string; notes: string; }
 
 // PAY-01: mensajes de los códigos de error de cobro en línea.
 const ONLINE_ERRORS: Record<string, string> = {
@@ -140,7 +152,111 @@ export class ContractPaymentsComponent implements OnInit {
     });
   }
 
-  ngOnInit(): void { this.refresh(); this.loadLinks(); }
+  // PAY-02: calendario de pagos
+  readonly schedule = signal<PaymentSchedule | null>(null);
+  readonly editingSchedule = signal(false);
+  readonly scheduleBusy = signal(false);
+  draft: DraftInstallment[] = [];
+
+  ngOnInit(): void { this.refresh(); this.loadLinks(); this.loadSchedule(); }
+
+  // ----- PAY-02 -----
+  loadSchedule(): void {
+    if (!Number.isSafeInteger(this.contractId) || this.contractId <= 0) return;
+    this.paymentsApi.schedule(this.contractId).subscribe({
+      next: schedule => this.schedule.set(schedule),
+      error: () => this.schedule.set(null)
+    });
+  }
+
+  startScheduleEdit(): void {
+    const current = this.schedule();
+    if (!current?.editable || !this.canUpdatePayments()) return;
+    this.draft = current.items.map(item => ({
+      label: item.label, due_date: item.due_date, amount: item.amount, notes: item.notes ?? ''
+    }));
+    if (!this.draft.length) this.addInstallment();
+    this.editingSchedule.set(true);
+  }
+
+  addInstallment(): void {
+    if (this.draft.length >= 24) return;
+    const last = this.draft[this.draft.length - 1]?.due_date;
+    this.draft = [...this.draft, {
+      label: this.draft.length === 0 ? 'Anticipo' : `Pago ${this.draft.length + 1}`,
+      due_date: last ? this.addMonth(last) : (this.schedule()?.today ?? ''),
+      amount: '', notes: ''
+    }];
+  }
+
+  removeInstallment(index: number): void {
+    this.draft = this.draft.filter((_, i) => i !== index);
+  }
+
+  /** Reparte el total del contrato en partes iguales; el último plazo absorbe los centavos. */
+  splitEvenly(): void {
+    const total = Math.round(Number(this.schedule()?.summary.contract_total ?? 0) * 100);
+    const count = this.draft.length;
+    if (!count || total <= 0) return;
+    const part = Math.floor(total / count);
+    this.draft = this.draft.map((row, i) => ({
+      ...row, amount: ((i === count - 1 ? total - part * (count - 1) : part) / 100).toFixed(2)
+    }));
+  }
+
+  draftTotal(): number {
+    return this.draft.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
+  }
+
+  saveSchedule(): void {
+    if (this.scheduleBusy() || !this.canUpdatePayments()) return;
+    const installments: InstallmentInput[] = this.draft.map(row => ({
+      label: row.label.trim(), due_date: row.due_date, amount: row.amount.trim(),
+      ...(row.notes.trim() ? { notes: row.notes.trim() } : {})
+    }));
+    this.scheduleBusy.set(true);
+    this.error.set('');
+    this.message.set('');
+    this.paymentsApi.saveSchedule(this.contractId, installments)
+      .pipe(finalize(() => this.scheduleBusy.set(false))).subscribe({
+        next: schedule => {
+          this.schedule.set(schedule);
+          this.editingSchedule.set(false);
+          this.message.set('Calendario de pagos guardado.');
+        },
+        error: (err: HttpErrorResponse) => {
+          const code = typeof err.error?.error === 'string' ? err.error.error : '';
+          this.error.set(SCHEDULE_ERRORS[code] ?? this.errorMessage(err));
+        }
+      });
+  }
+
+  /** Prepara un enlace de pago de Mercado Pago por lo pendiente del plazo (PAY-01). */
+  chargeInstallment(item: PaymentInstallment): void {
+    if (!this.canCreateLink() || Number(item.pending_amount) <= 0) return;
+    this.linkAmount = item.pending_amount;
+    this.linkType = item.sequence === 1 ? 'advance' : 'installment';
+    this.showLinkForm.set(true);
+  }
+
+  installmentStatusLabel(status: string): string {
+    return ({ paid: 'Pagado', overdue: 'Vencido', due_soon: 'Por vencer', upcoming: 'Próximo' } as Record<string, string>)[status] ?? status;
+  }
+
+  installmentStatusClass(status: string): string {
+    return ({
+      paid: 'bg-emerald-100 text-emerald-800', overdue: 'bg-red-100 text-red-800',
+      due_soon: 'bg-amber-100 text-amber-800', upcoming: 'bg-slate-100 text-slate-700'
+    } as Record<string, string>)[status] ?? 'bg-slate-100 text-slate-700';
+  }
+
+  private addMonth(isoDate: string): string {
+    const [y, m, d] = isoDate.split('-').map(Number);
+    const target = new Date(Date.UTC(y, m, 1));
+    const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+    target.setUTCDate(Math.min(d, lastDay));
+    return target.toISOString().slice(0, 10);
+  }
 
   // ----- PAY-01 -----
   loadLinks(): void {
@@ -391,6 +507,7 @@ export class ContractPaymentsComponent implements OnInit {
         this.balance.set(result.balance);
         this.payments.set(result.payments.items);
         this.loadLinks();
+        this.loadSchedule();
       },
       error: err => this.error.set(this.errorMessage(err))
     });
