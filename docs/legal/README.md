@@ -8,6 +8,7 @@
 |---|---|---|
 | Aviso de privacidad (`AVISO_PRIVACIDAD_BORRADOR.md`) | `/privacidad` | Borrador. La página indica que se publicará antes del lanzamiento |
 | Términos y condiciones (`TERMINOS_BORRADOR.md`) | `/terminos` | Borrador. Igual |
+| Cláusulas de cobros en línea con Mercado Pago (`PAY-01_CLAUSULAS_BORRADOR.md`) | Se integran a `/terminos` y `/privacidad` | Borrador. La función queda apagada (`payments.mercadopago_connect`) hasta su revisión |
 
 ## Puntos que el abogado debe validar
 

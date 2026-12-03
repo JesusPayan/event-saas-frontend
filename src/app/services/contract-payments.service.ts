@@ -7,12 +7,14 @@ export type PaymentMethod =
   | 'cash'
   | 'bank_transfer'
   | 'card'
-  | 'other';
+  | 'other'
+  | 'mercadopago';  // PAY-01: solo lo registra el servidor al recibir un pago en línea
 
 export type PaymentStatus =
   | 'pending'
   | 'confirmed'
-  | 'cancelled';
+  | 'cancelled'
+  | 'refunded';  // PAY-01: reembolso o contracargo informado por Mercado Pago
 
 export interface ContractPayment {
   id: number;
@@ -65,9 +67,66 @@ export interface PaymentAuditResponse {
 export interface CreatePaymentRequest {
   amount: string;
   payment_type: PaymentType;
-  payment_method: PaymentMethod;
+  payment_method: Exclude<PaymentMethod, 'mercadopago'>;
   reference?: string;
   notes?: string;
+}
+
+// =====================================
+// PAY-01: cobro en línea con el Mercado Pago de la empresa
+// =====================================
+export type PaymentLinkStatus = 'open' | 'paid' | 'cancelled' | 'expired';
+
+export interface OnlinePaymentConnection {
+  status: 'active' | 'revoked' | 'error';
+  provider_user_id: string | null;
+  live_mode: boolean;
+  last_error: string | null;
+  connected_at: string | null;
+  token_expires_at: string | null;
+  disconnected_at: string | null;
+}
+
+export interface OnlinePaymentsStatus {
+  provider: 'mercadopago';
+  enabled: boolean;
+  configured: boolean;
+  commission_percent: string;
+  connection: OnlinePaymentConnection | null;
+}
+
+export interface PaymentLink {
+  id: number;
+  contract_id: number;
+  payment_type: PaymentType;
+  amount: string;
+  currency: string;
+  description: string;
+  status: PaymentLinkStatus;
+  checkout_url: string | null;
+  live_mode: boolean;
+  provider_payment_id: string | null;
+  provider_status: string | null;
+  contract_payment_id: number | null;
+  expires_at: string | null;
+  paid_at: string | null;
+  created_by: number;
+  created_at: string | null;
+  cancelled_at: string | null;
+  last_checked_at: string | null;
+}
+
+export interface PaymentLinksResponse {
+  items: PaymentLink[];
+  summary: { currency: string; total: string; paid: string; balance: string; open_links_total: string };
+  online_payments: OnlinePaymentsStatus;
+}
+
+export interface CreatePaymentLinkRequest {
+  amount: string;
+  payment_type: PaymentType;
+  description?: string;
+  expires_in_days?: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -136,7 +195,34 @@ export class ContractPaymentsService {
       `${this.url(contractId)}/${paymentId}/audit`
     );
   }
+
+  // ----- PAY-01 -----
+  onlineStatus(): Observable<OnlinePaymentsStatus> {
+    return this.http.get<OnlinePaymentsStatus>('/api/v1/payments/mercadopago/connection');
+  }
+
+  authorizeOnline(): Observable<{ authorization_url: string; expires_in_seconds: number }> {
+    return this.http.post<{ authorization_url: string; expires_in_seconds: number }>(
+      '/api/v1/payments/mercadopago/connection/authorize', {});
+  }
+
+  disconnectOnline(): Observable<OnlinePaymentsStatus> {
+    return this.http.delete<OnlinePaymentsStatus>('/api/v1/payments/mercadopago/connection');
+  }
+
+  links(contractId: number): Observable<PaymentLinksResponse> {
+    return this.http.get<PaymentLinksResponse>(`${this.base}/${contractId}/payment-links`);
+  }
+
+  createLink(contractId: number, payload: CreatePaymentLinkRequest): Observable<PaymentLink> {
+    return this.http.post<PaymentLink>(`${this.base}/${contractId}/payment-links`, payload);
+  }
+
+  cancelLink(contractId: number, linkId: number): Observable<PaymentLink> {
+    return this.http.post<PaymentLink>(`${this.base}/${contractId}/payment-links/${linkId}/cancel`, {});
+  }
+
+  syncLink(contractId: number, linkId: number): Observable<PaymentLink> {
+    return this.http.post<PaymentLink>(`${this.base}/${contractId}/payment-links/${linkId}/sync`, {});
+  }
 }
-
-
-

@@ -210,6 +210,9 @@
       @if (auth.hasPermission('contracts.read') && auth.hasModule('COMMERCIAL_CONTRACTS')) {
       <a routerLink="/company/receipt-settings" routerLinkActive="active" (click)="closeMobile()">Comprobantes</a>
       }
+      @if (auth.hasPermission('billing.manage') && auth.hasModule('COMMERCIAL_PAYMENTS') && auth.capabilities()?.features?.online_payments) {
+      <a routerLink="/settings/payments" routerLinkActive="active" (click)="closeMobile()">Cobros en línea</a>
+      }
       @if (showSubscription()) {
       <a routerLink="/billing/subscription" routerLinkActive="active" (click)="closeMobile()">Mi suscripción</a>
       }

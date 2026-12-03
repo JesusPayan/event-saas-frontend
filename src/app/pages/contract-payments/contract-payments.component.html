@@ -110,13 +110,91 @@
       }
     </section>
 
+    <!-- PAY-01: cobro en línea con el Mercado Pago de la empresa -->
+    @if (online()?.enabled) {
+      <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-semibold text-slate-900">Cobro en línea</h2>
+            <p class="mt-1 text-sm text-slate-500">Genera un enlace de Mercado Pago para que tu cliente pague. El dinero llega a la cuenta de tu empresa y el pago se registra solo al aprobarse.</p>
+          </div>
+          @if (canUpdatePayments() && onlineConnected()) {
+            <button type="button" (click)="showLinkForm.set(!showLinkForm())" [disabled]="!canCreateLink()"
+              class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+              {{ showLinkForm() ? 'Cerrar' : '+ Enlace de pago' }}
+            </button>
+          }
+        </div>
+        @if (!onlineConnected()) {
+          <p class="mt-4 text-sm text-amber-700">
+            Para cobrar en línea, conecta la cuenta de Mercado Pago de la empresa en
+            <a routerLink="/settings/payments" class="font-medium underline">Configuración › Cobros en línea</a>.
+          </p>
+        }
+        @if (showLinkForm() && canCreateLink()) {
+          <form (ngSubmit)="createLink()" class="mt-6 grid gap-4 md:grid-cols-3">
+            <label class="block text-sm font-medium text-slate-700">Importe *
+              <input type="text" name="linkAmount" [(ngModel)]="linkAmount" required inputmode="decimal" placeholder="1500.00"
+                class="mt-1 block w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5">
+            </label>
+            <label class="block text-sm font-medium text-slate-700">Tipo de pago *
+              <select name="linkType" [(ngModel)]="linkType" class="mt-1 block w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5">
+                <option value="advance">Anticipo</option><option value="installment">Abono</option>
+              </select>
+            </label>
+            <label class="block text-sm font-medium text-slate-700">Vigencia (días)
+              <input type="number" name="linkDays" [(ngModel)]="linkDays" min="1" max="30"
+                class="mt-1 block w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5">
+            </label>
+            <div class="flex justify-end gap-3 md:col-span-3">
+              <button type="submit" [disabled]="!canCreateLink()" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+                {{ linkBusy() ? 'Creando...' : 'Crear enlace' }}
+              </button>
+            </div>
+          </form>
+        }
+        @if (paymentLinks().length) {
+          <div class="mt-5 overflow-x-auto">
+            <table class="w-full min-w-[760px] text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-600">
+                <tr><th class="px-4 py-3">Concepto</th><th class="px-4 py-3">Importe</th><th class="px-4 py-3">Estado</th><th class="px-4 py-3">Vence</th><th class="px-4 py-3 text-right">Acciones</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (link of paymentLinks(); track link.id) {
+                  <tr>
+                    <td class="px-4 py-3"><p>{{ link.description }}</p>@if (!link.live_mode) {<p class="text-xs text-amber-700">Modo de prueba</p>}</td>
+                    <td class="px-4 py-3 font-medium">{{ link.amount | currency:link.currency:'symbol':'1.2-2' }}</td>
+                    <td class="px-4 py-3"><span class="rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="linkStatusClass(link.status)">{{ linkStatusLabel(link.status) }}</span></td>
+                    <td class="px-4 py-3 text-slate-500">{{ link.expires_at ? (link.expires_at + 'Z' | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+                    <td class="px-4 py-3"><div class="flex flex-wrap justify-end gap-2">
+                      @if (link.status === 'open' && link.checkout_url) {
+                        <button type="button" (click)="copyLink(link)" class="text-xs font-medium text-blue-700 hover:underline">{{ copiedLinkId() === link.id ? '¡Copiado!' : 'Copiar enlace' }}</button>
+                        <a [href]="link.checkout_url" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-blue-700 hover:underline">Abrir</a>
+                      }
+                      @if (canUpdatePayments() && (link.status === 'open' || link.status === 'expired')) {
+                        <button type="button" (click)="syncLink(link)" [disabled]="linkBusy()" class="text-xs font-medium text-emerald-700 hover:underline disabled:opacity-50">Verificar pago</button>
+                      }
+                      @if (canUpdatePayments() && link.status === 'open') {
+                        <button type="button" (click)="cancelLink(link)" [disabled]="linkBusy()" class="text-xs font-medium text-red-700 hover:underline disabled:opacity-50">Cancelar</button>
+                      }
+                    </div></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <p class="mt-4 text-xs text-slate-500">EasiAcc no cobra comisión por estos pagos; Mercado Pago aplica sus propias comisiones. Reembolsos y aclaraciones se gestionan desde tu cuenta de Mercado Pago.</p>
+      </section>
+    }
+
     <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div class="flex flex-wrap items-center justify-between gap-4 p-5">
         <h2 class="text-lg font-semibold text-slate-900">Historial de pagos</h2>
         <div class="flex flex-wrap gap-2">
           <input type="search" aria-label="Buscar pagos" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Buscar referencia..." class="rounded-lg border border-slate-300 p-2 text-sm">
           <select aria-label="Filtrar pagos por estado" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)" class="rounded-lg border border-slate-300 p-2 text-sm">
-            <option value="all">Todos</option><option value="pending">Pendientes</option><option value="confirmed">Confirmados</option><option value="cancelled">Cancelados</option>
+            <option value="all">Todos</option><option value="pending">Pendientes</option><option value="confirmed">Confirmados</option><option value="cancelled">Cancelados</option><option value="refunded">Reembolsados</option>
           </select>
         </div>
       </div>

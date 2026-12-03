@@ -49,6 +49,8 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
   (`/platform/organizations`) administra desactivar, archivar y restaurar con motivo.
 - **WEB-01**: `pages/website/*` («Mi página web»), `services/website.service.ts`; la página pública la genera el
   backend (proxy `/e/`, `/web-media/`, `/web-assets/`; nunca usar la clave `/e` sin barra: captura `/events`).
+- **PAY-01**: cobros en línea en `ContractPaymentsService` (no crear otro servicio), `/settings/payments` y la página
+  pública `/pago/resultado`; el menú depende de `capabilities().features.online_payments` (bandera de plataforma).
 - Las plantillas de Angular no aceptan funciones flecha en bindings: usa métodos del componente.
 - Textos de interfaz en español de México.
 
@@ -56,7 +58,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 53 pruebas (con TECH-01)
+npm test               # 58 pruebas (con PAY-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de
