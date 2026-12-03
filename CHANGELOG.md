@@ -3,6 +3,19 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
+## [Sin publicar]
+
+### Agregado
+- **Cobros en línea con Mercado Pago** (PAY-01, S5; requiere el backend con PAY-01). Visible solo cuando la plataforma
+  enciende la bandera `payments.mercadopago_connect` (apagada hasta la revisión legal):
+  - «Administración › Cobros en línea» (`/settings/payments`): conectar o desconectar la cuenta de Mercado Pago de la
+    empresa (OAuth; solo con `billing.manage`), estado de la conexión y aviso de que EasiAcc no cobra comisión.
+  - En «Gestión de pagos y anticipos» del contrato: crear enlaces de pago, copiarlos, abrirlos, verificar el pago y
+    cancelarlos. Los pagos se muestran con el método «Mercado Pago (en línea)» y el estado «Reembolsado».
+  - Página pública `/pago/resultado` a la que Mercado Pago regresa al cliente final.
+- Borrador de cláusulas legales `docs/legal/PAY-01_CLAUSULAS_BORRADOR.md` (pendiente de revisión).
+- `tests/online-payments.test.mjs` (5 pruebas).
+
 ## [1.6.2] — 2026-12-03
 
 Mantenimiento; compatible con el backend v1.6.2 (sin cambios de API ni migraciones).

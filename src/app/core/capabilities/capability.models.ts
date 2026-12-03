@@ -17,6 +17,8 @@ export interface CapabilitiesResponse {
   modules: TenantModule[]; effective_modules: string[]; capabilities: string[]; plan_restricted: boolean;
   enforcement: boolean; onboarding: 'pending' | 'in_progress' | 'completed' | 'legacy';
   business_types: TenantBusinessType[];
+  /** PAY-01: funciones activadas por bandera de plataforma (informativo; el servidor valida). */
+  features?: { online_payments?: boolean };
 }
 
 export interface BusinessType {
