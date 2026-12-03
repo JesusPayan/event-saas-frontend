@@ -710,6 +710,18 @@
           </div>
         }
 
+        @if (contractTemplates().length) {
+          <label class="block text-sm font-medium text-slate-700">Plantilla de términos
+            <select class="mt-1 block w-full rounded-lg border border-slate-300 p-2.5 text-sm" name="contractTemplate"
+              [ngModel]="contractTemplateId()" (ngModelChange)="contractTemplateId.set($event)">
+              <option [ngValue]="null">Automática (predeterminada de la empresa o términos de la cotización)</option>
+              @for (t of contractTemplates(); track t.id) {
+                <option [ngValue]="t.id">{{ t.name }}{{ t.is_default ? ' (predeterminada)' : '' }}</option>
+              }
+            </select>
+          </label>
+        }
+
         <div class="rounded-lg border border-amber-200
                     bg-amber-50 p-4 text-sm text-amber-800">
           Al confirmar, se generará un contrato en borrador

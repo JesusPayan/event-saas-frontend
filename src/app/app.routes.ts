@@ -536,6 +536,12 @@ export const routes: Routes = [
           './pages/contracts/contracts-list.component'
         ).then(m => m.ContractsListComponent)
     },
+    // CTR-01: plantillas de contrato
+    {
+      path: 'templates',
+      loadComponent: () => import('./pages/contracts/contract-templates/contract-templates.component')
+        .then(m => m.ContractTemplatesComponent)
+    },
     {
       path: ':id/signatures',
       loadComponent: () =>
