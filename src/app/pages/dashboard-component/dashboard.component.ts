@@ -9,6 +9,7 @@ import { ClientsService } from '../../services/clients.service';
 import { EventsService } from '../../services/events.service';
 import { Event } from '../../models/event.model';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header';
+import { ContractPaymentsService, UpcomingInstallment } from '../../services/contract-payments.service';
 import {
   BillingService, SUBSCRIPTION_STATUS_LABELS, SubscriptionResponse,
 } from '../billing/billing.service';
@@ -38,6 +39,8 @@ export const DASHBOARD_WIDGETS: DashboardWidget[] = [
   { id: 'logistics', module: 'LOGISTICS', permission: 'inventory.read' },
   { id: 'contracts', module: 'COMMERCIAL_CONTRACTS', permission: 'contracts.read' },
   { id: 'catalog', module: 'COMMERCIAL_CATALOG', permission: 'catalog.read' },
+  // PAY-03: plazos de pago vencidos y por vencer (calendario de pagos de contratos)
+  { id: 'payments_due', module: 'COMMERCIAL_PAYMENTS', permission: 'contracts.read' },
 ];
 
 @Component({
@@ -60,6 +63,9 @@ export class DashboardComponent {
   private readonly http = inject(HttpClient);
   readonly quotesSent = signal<number | null>(null);
   readonly networkPending = signal<number | null>(null);
+  private readonly contractPayments = inject(ContractPaymentsService);
+  readonly paymentsDue = signal<UpcomingInstallment[] | null>(null);
+  readonly paymentsOverdue = computed(() => (this.paymentsDue() ?? []).filter(i => i.status === 'overdue').length);
   /** Empresa anterior a v1.3.0 o con onboarding pendiente: invitación no intrusiva. */
   readonly suggestSetup = computed(() => {
     const o = this.auth.capabilities()?.onboarding;
@@ -110,6 +116,10 @@ export class DashboardComponent {
       tasks.push(firstValueFrom(this.http.get<{ items: { fulfillment_status: string; quote_status: string }[] }>('/api/v1/network/requests'))
         .then(r => this.networkPending.set(r.items.filter(i => i.fulfillment_status === 'pending_confirmation'
           && (i.quote_status === 'draft' || i.quote_status === 'sent')).length)).catch(() => undefined));
+    }
+    if (this.show('payments_due')) {
+      tasks.push(firstValueFrom(this.contractPayments.upcomingInstallments(14))
+        .then(r => this.paymentsDue.set(r.items)).catch(() => undefined));
     }
     await Promise.all(tasks);
     this.loading.set(false);

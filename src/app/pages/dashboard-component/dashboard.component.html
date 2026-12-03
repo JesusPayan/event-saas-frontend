@@ -47,6 +47,15 @@
         <p class="mt-1 text-xs text-blue-700">Responder →</p>
       </a>
     }
+    @if (show('payments_due') && paymentsDue(); as due) {
+      <a routerLink="/contracts" class="card block hover:border-blue-400 hover:no-underline">
+        <p class="text-sm text-gray-500">Pagos por cobrar (14 días)</p>
+        <p class="mt-2 text-3xl font-bold text-gray-900">{{ due.length }}</p>
+        <p class="mt-1 text-xs" [class.text-red-700]="paymentsOverdue() > 0" [class.text-gray-500]="paymentsOverdue() === 0">
+          {{ paymentsOverdue() > 0 ? paymentsOverdue() + ' vencido' + (paymentsOverdue() === 1 ? '' : 's') : 'Sin pagos vencidos' }}
+        </p>
+      </a>
+    }
     @if (subscription(); as sub) {
       <a routerLink="/billing/subscription" class="card block hover:border-blue-400 hover:no-underline">
         <p class="text-sm text-gray-500">Plan</p>
@@ -108,5 +117,28 @@
         @if (auth.hasPermission('members.read')) { <a routerLink="/members" class="btn-secondary justify-start">Miembros de la empresa</a> }
       </div>
     </div>
+
+    <!-- PAY-03: próximos plazos de pago -->
+    @if (show('payments_due') && (paymentsDue()?.length ?? 0) > 0) {
+      <div class="card lg:col-span-2">
+        <h2 class="mb-4 text-lg font-semibold text-gray-900">Pagos por cobrar</h2>
+        <ul class="divide-y divide-gray-100">
+          @for (inst of (paymentsDue() ?? []).slice(0, 6); track inst.id) {
+            <li>
+              <a [routerLink]="['/contracts', inst.contract_id, 'payments']" class="flex items-center justify-between gap-4 py-3 hover:no-underline">
+                <span>
+                  <span class="block font-medium text-gray-900">{{ inst.contract_number }} · {{ inst.label }}</span>
+                  <span class="block text-xs text-gray-500">Vence {{ inst.due_date + 'T12:00:00' | date:'EEE d MMM' }} · {{ inst.pending_amount | currency:inst.currency:'symbol':'1.2-2' }}</span>
+                </span>
+                <span class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                  [class]="inst.status === 'overdue' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'">
+                  {{ inst.status === 'overdue' ? 'Vencido' : 'Por vencer' }}
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+    }
   </div>
 </section>

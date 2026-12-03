@@ -6,11 +6,14 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
 ## [Sin publicar]
 
 ### Agregado
+- **Pagos por cobrar en el panel** (PAY-03): indicador con los plazos de los próximos 14 días y los vencidos, y lista
+  con acceso directo a los pagos del contrato (widget `payments_due`, módulo `COMMERCIAL_PAYMENTS`). Los
+  recordatorios del servidor aparecen en la campana de notificaciones.
 - **Calendario de pagos del contrato** (PAY-02, S5; requiere el backend con PAY-02): en «Gestión de pagos y anticipos»
   se definen los plazos (concepto, fecha, importe, notas), con «Repartir el total en partes iguales» y fechas
   mensuales sugeridas. Cada plazo muestra lo pendiente y su estado (Pagado, Vencido, Por vencer, Próximo) calculado
   por el servidor; «Cobrar en línea» prepara el enlace de Mercado Pago por lo pendiente cuando PAY-01 está activo.
-- `tests/payment-schedule.test.mjs` (2 pruebas).
+- `tests/payment-schedule.test.mjs` (3 pruebas).
 - **Cobros en línea con Mercado Pago** (PAY-01, S5; requiere el backend con PAY-01). Visible solo cuando la plataforma
   enciende la bandera `payments.mercadopago_connect` (apagada hasta la revisión legal):
   - «Administración › Cobros en línea» (`/settings/payments`): conectar o desconectar la cuenta de Mercado Pago de la

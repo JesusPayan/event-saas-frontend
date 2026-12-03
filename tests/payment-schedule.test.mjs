@@ -25,3 +25,11 @@ test('contract payments page shows and edits the schedule only when allowed', ()
   assert.match(ts, /overdue: 'Vencido'/);
   assert.match(ts, /schedule_exceeds_total/);
 });
+
+test('dashboard registers the payments due widget (PAY-03)', () => {
+  const ts = read('src/app/pages/dashboard-component/dashboard.component.ts');
+  assert.match(ts, /\{ id: 'payments_due', module: 'COMMERCIAL_PAYMENTS', permission: 'contracts.read' \}/);
+  assert.match(ts, /upcomingInstallments\(14\)/);
+  const html = read('src/app/pages/dashboard-component/dashboard.component.html');
+  assert.match(html, /\['\/contracts', inst\.contract_id, 'payments'\]/);
+});
