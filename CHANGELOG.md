@@ -3,7 +3,10 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
-## [Sin publicar]
+## [1.7.0] — 2026-12-03
+
+Sprint S5 del roadmap competitivo. Requiere el backend v1.7.0. Los cobros en línea (PAY-01) solo se muestran cuando la
+plataforma enciende `payments.mercadopago_connect` (apagada hasta la revisión legal).
 
 ### Agregado
 - **Plantillas de contrato** (CTR-01, S5; requiere el backend con CTR-01): página «Plantillas de contrato»

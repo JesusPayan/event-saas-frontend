@@ -7,9 +7,10 @@ del dueño y los pendientes de producción están en el `CLAUDE.md` del backend
 ## Producto
 **EasiAcc Events** (siempre «EasiAcc», nunca «EasyAcc»): SaaS multi-tenant para empresas de eventos.
 Este repositorio es la aplicación web Angular que consume la API Flask `/api/v1`.
-Versión actual: **v1.6.2** (S1–S4 del roadmap competitivo: WEB-01, métricas SaaS, kits, tiempos y apartados,
+Versión actual: **v1.7.0** (S1–S5 del roadmap competitivo: WEB-01, métricas SaaS, kits, tiempos y apartados,
 listas de preparación, pipeline de ventas, rol «Finanzas», edición de cotizaciones con versiones y plantillas,
-cotización interactiva por enlace; v1.6.1 y v1.6.2 = mantenimiento); `master` = último release etiquetado.
+cotización interactiva por enlace, cobros con Mercado Pago, calendario y recordatorios de pago, plantillas de
+contrato); `master` = último release etiquetado.
 
 ## Stack
 - Angular 20, componentes **standalone**, **signals**, control de flujo `@if/@for/@switch`.
