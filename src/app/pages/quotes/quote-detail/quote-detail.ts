@@ -13,8 +13,7 @@ import { ClientsService } from '../../../services/clients.service';
 import { EventsService } from '../../../services/events.service';
 import {
   ContractsService,
-  GeneratedContract
-} from '../../../services/contracts.service';
+  GeneratedContract, ContractTemplate } from '../../../services/contracts.service';
 
 @Component({
   selector: 'app-quote-detail',
@@ -31,6 +30,8 @@ export class QuoteDetail implements OnInit {
   private readonly contractsService = inject(ContractsService);
 
 readonly reviewingContract = signal(false);
+  readonly contractTemplates = signal<ContractTemplate[]>([]);
+  readonly contractTemplateId = signal<number | null>(null);
 readonly generatingContract = signal(false);
 readonly generatedContract = signal<GeneratedContract | null>(null);
 
@@ -140,6 +141,12 @@ openContractReview(): void {
   this.error.set('');
   this.success.set('');
   this.reviewingContract.set(true);
+  // CTR-01: plantillas disponibles (sin selección = predeterminada o términos de la cotización).
+  this.contractTemplateId.set(null);
+  this.contractsService.templates().subscribe({
+    next: r => this.contractTemplates.set(r.items),
+    error: () => this.contractTemplates.set([])
+  });
 }
 
 closeContractReview(): void {
@@ -162,7 +169,7 @@ confirmGenerateContract(): void {
   this.error.set('');
   this.success.set('');
 
-  this.contractsService.createFromQuote(q.id)
+  this.contractsService.createFromQuote(q.id, this.contractTemplateId())
     .pipe(
       finalize(() => this.generatingContract.set(false))
     )

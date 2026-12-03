@@ -1,3 +1,4 @@
+import { ContractTermsComponent } from '../contracts/contract-terms/contract-terms.component';
 
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -21,7 +22,7 @@ import {
 @Component({
   selector: 'app-contract-signatures',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ContractTermsComponent],
   templateUrl: './contract-signatures.component.html'
 })
 export class ContractSignaturesComponent implements OnInit {

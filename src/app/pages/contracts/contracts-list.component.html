@@ -12,6 +12,11 @@
       </p>
     </div>
 
+    <div class="flex flex-wrap gap-3">
+    <a routerLink="/contracts/templates"
+      class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+      Plantillas de contrato
+    </a>
     <button
       type="button"
       (click)="load()"
@@ -19,6 +24,7 @@
       class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
       {{ loading() ? 'Actualizando...' : 'Actualizar' }}
     </button>
+    </div>
   </header>
 
   <!-- ERROR -->

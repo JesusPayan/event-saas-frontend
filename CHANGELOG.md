@@ -6,6 +6,12 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
 ## [Sin publicar]
 
 ### Agregado
+- **Plantillas de contrato** (CTR-01, S5; requiere el backend con CTR-01): página «Plantillas de contrato»
+  (`/contracts/templates`, enlace desde Contratos) para crear, editar, archivar y marcar una predeterminada, con
+  botones para insertar variables. Al generar el contrato desde la cotización se puede elegir la plantilla, y en
+  «Gestión de firmas» la sección «Términos del contrato» permite aplicar una plantilla (con vista previa) o editar el
+  texto mientras el contrato esté en borrador.
+- `tests/contract-templates.test.mjs` (4 pruebas).
 - **Pagos por cobrar en el panel** (PAY-03): indicador con los plazos de los próximos 14 días y los vencidos, y lista
   con acceso directo a los pagos del contrato (widget `payments_due`, módulo `COMMERCIAL_PAYMENTS`). Los
   recordatorios del servidor aparecen en la campana de notificaciones.
