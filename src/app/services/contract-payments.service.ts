@@ -129,6 +129,44 @@ export interface CreatePaymentLinkRequest {
   expires_in_days?: number;
 }
 
+// =====================================
+// PAY-02: calendario de pagos del contrato
+// =====================================
+export type InstallmentStatus = 'paid' | 'overdue' | 'due_soon' | 'upcoming';
+
+export interface PaymentInstallment {
+  id: number;
+  sequence: number;
+  label: string;
+  due_date: string;
+  amount: string;
+  paid_amount: string;
+  pending_amount: string;
+  status: InstallmentStatus;
+  days_until_due: number;
+  notes: string | null;
+}
+
+export interface PaymentSchedule {
+  contract_id: number;
+  contract_number: string;
+  contract_status: string;
+  currency: string;
+  today: string;
+  editable: boolean;
+  items: PaymentInstallment[];
+  summary: {
+    contract_total: string; scheduled_total: string; unscheduled: string; paid: string; balance: string;
+    overdue_amount: string; next_due: { id: number; label: string; due_date: string } | null;
+  };
+}
+
+export interface InstallmentInput { label: string; due_date: string; amount: string; notes?: string; }
+
+export interface UpcomingInstallment extends PaymentInstallment {
+  contract_id: number; contract_number: string; event_id: number; client_id: number; currency: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ContractPaymentsService {
   private readonly http = inject(HttpClient);
@@ -224,5 +262,19 @@ export class ContractPaymentsService {
 
   syncLink(contractId: number, linkId: number): Observable<PaymentLink> {
     return this.http.post<PaymentLink>(`${this.base}/${contractId}/payment-links/${linkId}/sync`, {});
+  }
+
+  // ----- PAY-02 -----
+  schedule(contractId: number): Observable<PaymentSchedule> {
+    return this.http.get<PaymentSchedule>(`${this.base}/${contractId}/payment-schedule`);
+  }
+
+  saveSchedule(contractId: number, installments: InstallmentInput[]): Observable<PaymentSchedule> {
+    return this.http.put<PaymentSchedule>(`${this.base}/${contractId}/payment-schedule`, { installments });
+  }
+
+  upcomingInstallments(days = 14): Observable<{ today: string; days: number; items: UpcomingInstallment[] }> {
+    return this.http.get<{ today: string; days: number; items: UpcomingInstallment[] }>(
+      '/api/v1/payments/installments/upcoming', { params: { days } });
   }
 }
