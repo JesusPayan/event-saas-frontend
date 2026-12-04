@@ -66,9 +66,9 @@ test('list filters by range and shows history-aware statuses', () => {
   assert.match(list, /62 días/);
 });
 
-test('sidebar and home link appointments; calendar is still not linked', () => {
+test('sidebar and home link appointments and the calendar (S6)', () => {
   assert.match(sidebar, /routerLink="\/agenda\/appointments"/);
   assert.match(home, /\/agenda\/appointments/);
-  assert.doesNotMatch(sidebar, /routerLink="\/agenda\/calendar"/);
+  assert.match(sidebar, /routerLink="\/agenda\/calendar"/);
   assert.doesNotMatch(home, /todavía no se pueden agendar citas/);
 });

@@ -58,12 +58,17 @@ import { AuthService } from '../../../services/auth.service';
         tiempo límite, confirma, registra llegada, cancela con motivo o reprograma; cada cambio queda en el historial.
         <a routerLink="/agenda/appointments" class="ml-1 font-semibold text-blue-700 underline">Ver citas</a>
       </li>
+      <li>
+        <span class="font-medium">Calendario:</span> día, semana y mes por profesional o por recurso; arrastra una cita
+        para moverla, bloquea horarios (comida, juntas) y registra clientes sin cita (walk-in).
+        <a routerLink="/agenda/calendar" class="ml-1 font-semibold text-blue-700 underline">Abrir calendario</a>
+      </li>
     </ul>
   </div>
 
   <div class="card space-y-2">
     <h2 class="text-lg font-semibold text-slate-900">Próximamente</h2>
-    <p class="text-sm text-slate-600">Calendario visual, avisos al cliente, reservaciones en línea y cobro de anticipos.
+    <p class="text-sm text-slate-600">Avisos al cliente, reservaciones en línea y cobro de anticipos.
       Te avisaremos cuando cada módulo esté listo.</p>
   </div>
 
