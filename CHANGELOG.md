@@ -37,10 +37,21 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   reserva. «Reglas de reserva» (`/agenda/settings/booking`): intervalo, anticipación mínima y días máximos.
   `AgendaAvailabilityService` (`services/agenda-availability.service.ts`). Solo consulta: aún no se agendan citas.
 - `tests/agenda-availability.test.mjs` (5 pruebas).
+- **Citas de EasiAcc Agenda** (AGENDA-BOOKING-02, Sprint 5; requiere el backend con AGENDA-BOOKING-02): «Agendar»
+  junto a cada profesional en «Disponibilidad» abre el formulario de reserva (`/agenda/appointments/new`) con el resumen
+  calculado por el servidor, cliente existente (búsqueda, permiso `agenda.customers.read`) o nuevo, estado inicial
+  (confirmada, por confirmar o apartada con minutos de apartado) y notas; envía `Idempotency-Key`. «Citas»
+  (`/agenda/appointments`) lista por rango, sucursal, profesional y estado; el detalle (`/agenda/appointments/:id`)
+  muestra precio fijado, recursos, apartado e historial, con las acciones que permite el servidor (confirmar,
+  registrar llegada, iniciar, completar, no se presentó), cancelación con motivo y reprogramación eligiendo un horario
+  del motor de disponibilidad. `AgendaAppointmentsService` (`services/agenda-appointments.service.ts`).
+- `tests/agenda-appointments.test.mjs` (6 pruebas).
 
 ### Cambiado
 - `tests/suite.test.mjs`: el inicio de Agenda ya puede enlazar a servicios y profesionales; sigue prohibido enlazar a
   citas o calendario, que aún no existen.
+- AGENDA-BOOKING-02: el inicio de Agenda y «Disponibilidad» ya no dicen que no se pueden agendar citas; las pruebas
+  (`suite`, `agenda-catalog`, `agenda-availability`) siguen prohibiendo enlazar al calendario, que llega en S6.
 
 ## [1.7.0] — 2026-12-03
 

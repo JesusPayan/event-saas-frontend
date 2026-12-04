@@ -53,13 +53,18 @@ import { AuthService } from '../../../services/auth.service';
         ausencias, recursos y tus reglas de reserva.
         <a routerLink="/agenda/availability" class="ml-1 font-semibold text-blue-700 underline">Consultar</a>
       </li>
+      <li>
+        <span class="font-medium">Citas:</span> agenda desde la disponibilidad con cliente nuevo o existente, aparta con
+        tiempo límite, confirma, registra llegada, cancela con motivo o reprograma; cada cambio queda en el historial.
+        <a routerLink="/agenda/appointments" class="ml-1 font-semibold text-blue-700 underline">Ver citas</a>
+      </li>
     </ul>
   </div>
 
   <div class="card space-y-2">
     <h2 class="text-lg font-semibold text-slate-900">Próximamente</h2>
-    <p class="text-sm text-slate-600">Calendario, reservaciones en línea y cobro de anticipos.
-      Te avisaremos cuando cada módulo esté listo; todavía no se pueden agendar citas.</p>
+    <p class="text-sm text-slate-600">Calendario visual, avisos al cliente, reservaciones en línea y cobro de anticipos.
+      Te avisaremos cuando cada módulo esté listo.</p>
   </div>
 
   <p class="text-sm text-slate-500">¿Necesitas volver a tus eventos? Usa el selector de aplicaciones arriba a la derecha o

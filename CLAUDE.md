@@ -62,6 +62,8 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
   `pages/agenda/professionals`; anticipos y disponibilidad los calcula el servidor (nunca en el frontend).
   Disponibilidad (AGENDA-BOOKING-01): `AgendaAvailabilityService`, `pages/agenda/availability` y
   `pages/agenda/booking-settings`; el frontend solo muestra los horarios que devuelve el motor del servidor.
+  Citas (AGENDA-BOOKING-02): `AgendaAppointmentsService`, `pages/agenda/appointments`; se agenda desde un horario de
+  Disponibilidad con `Idempotency-Key`; las acciones del detalle salen de `allowed_transitions`/`can_reschedule`.
 - Las plantillas de Angular no aceptan funciones flecha en bindings: usa métodos del componente.
 - Textos de interfaz en español de México.
 
@@ -69,7 +71,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 89 pruebas (con AGENDA-BOOKING-01)
+npm test               # 95 pruebas (con AGENDA-BOOKING-02)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de
