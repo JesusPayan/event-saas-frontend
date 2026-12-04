@@ -62,6 +62,97 @@
       </section>
     }
 
+    <!-- PAY-02: calendario de pagos -->
+    @if (schedule(); as plan) {
+      <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-semibold text-slate-900">Calendario de pagos</h2>
+            <p class="mt-1 text-sm text-slate-500">Plazos acordados con el cliente. El estado se calcula con los pagos confirmados, en orden de vencimiento.</p>
+          </div>
+          @if (canUpdatePayments() && plan.editable && !editingSchedule()) {
+            <button type="button" (click)="startScheduleEdit()" class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+              {{ plan.items.length ? 'Editar calendario' : '+ Definir calendario' }}
+            </button>
+          }
+        </div>
+
+        @if (!editingSchedule()) {
+          @if (plan.items.length) {
+            <div class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
+              <span>Calendarizado: <strong>{{ plan.summary.scheduled_total | currency:plan.currency:'symbol':'1.2-2' }}</strong></span>
+              @if (+plan.summary.unscheduled > 0) {
+                <span class="text-amber-700">Sin calendarizar: {{ plan.summary.unscheduled | currency:plan.currency:'symbol':'1.2-2' }}</span>
+              }
+              @if (+plan.summary.overdue_amount > 0) {
+                <span class="font-semibold text-red-700">Vencido: {{ plan.summary.overdue_amount | currency:plan.currency:'symbol':'1.2-2' }}</span>
+              }
+            </div>
+            <div class="mt-4 overflow-x-auto">
+              <table class="w-full min-w-[760px] text-left text-sm">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-600">
+                  <tr><th class="px-4 py-3">Plazo</th><th class="px-4 py-3">Vence</th><th class="px-4 py-3">Importe</th><th class="px-4 py-3">Pendiente</th><th class="px-4 py-3">Estado</th><th class="px-4 py-3 text-right">Acciones</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  @for (inst of plan.items; track inst.id) {
+                    <tr>
+                      <td class="px-4 py-3"><p class="font-medium">{{ inst.label }}</p>@if (inst.notes) {<p class="text-xs text-slate-500">{{ inst.notes }}</p>}</td>
+                      <td class="px-4 py-3">{{ inst.due_date + 'T12:00:00' | date:'dd/MM/yyyy' }}</td>
+                      <td class="px-4 py-3">{{ inst.amount | currency:plan.currency:'symbol':'1.2-2' }}</td>
+                      <td class="px-4 py-3 font-medium">{{ inst.pending_amount | currency:plan.currency:'symbol':'1.2-2' }}</td>
+                      <td class="px-4 py-3"><span class="rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="installmentStatusClass(inst.status)">{{ installmentStatusLabel(inst.status) }}</span></td>
+                      <td class="px-4 py-3 text-right">
+                        @if (inst.status !== 'paid' && canCreateLink()) {
+                          <button type="button" (click)="chargeInstallment(inst)" class="text-xs font-medium text-blue-700 hover:underline">Cobrar en línea</button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="mt-4 text-sm text-slate-500">Este contrato no tiene calendario de pagos.</p>
+          }
+        } @else {
+          <div class="mt-5 space-y-3">
+            @for (row of draft; track $index; let i = $index) {
+              <div class="grid gap-3 rounded-lg border border-slate-200 p-3 md:grid-cols-12">
+                <label class="block text-xs font-medium text-slate-600 md:col-span-3">Concepto
+                  <input type="text" [name]="'label' + i" [(ngModel)]="row.label" maxlength="120" class="mt-1 block w-full rounded-lg border border-slate-300 p-2 text-sm">
+                </label>
+                <label class="block text-xs font-medium text-slate-600 md:col-span-3">Vence
+                  <input type="date" [name]="'due' + i" [(ngModel)]="row.due_date" class="mt-1 block w-full rounded-lg border border-slate-300 p-2 text-sm">
+                </label>
+                <label class="block text-xs font-medium text-slate-600 md:col-span-2">Importe
+                  <input type="text" inputmode="decimal" [name]="'amount' + i" [(ngModel)]="row.amount" placeholder="0.00" class="mt-1 block w-full rounded-lg border border-slate-300 p-2 text-sm">
+                </label>
+                <label class="block text-xs font-medium text-slate-600 md:col-span-3">Notas
+                  <input type="text" [name]="'notes' + i" [(ngModel)]="row.notes" maxlength="500" class="mt-1 block w-full rounded-lg border border-slate-300 p-2 text-sm">
+                </label>
+                <div class="flex items-end md:col-span-1">
+                  <button type="button" (click)="removeInstallment(i)" class="text-xs font-medium text-red-700 hover:underline" [attr.aria-label]="'Quitar plazo ' + (i + 1)">Quitar</button>
+                </div>
+              </div>
+            }
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap gap-3">
+                <button type="button" (click)="addInstallment()" [disabled]="draft.length >= 24" class="text-sm font-medium text-blue-700 hover:underline disabled:opacity-50">+ Agregar plazo</button>
+                <button type="button" (click)="splitEvenly()" [disabled]="!draft.length" class="text-sm font-medium text-blue-700 hover:underline disabled:opacity-50">Repartir el total en partes iguales</button>
+              </div>
+              <p class="text-sm text-slate-600">Suma: <strong>{{ draftTotal() | currency:plan.currency:'symbol':'1.2-2' }}</strong> de {{ plan.summary.contract_total | currency:plan.currency:'symbol':'1.2-2' }}</p>
+            </div>
+            <div class="flex justify-end gap-3">
+              <button type="button" (click)="editingSchedule.set(false)" [disabled]="scheduleBusy()" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-700">Cancelar</button>
+              <button type="button" (click)="saveSchedule()" [disabled]="scheduleBusy()" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+                {{ scheduleBusy() ? 'Guardando...' : 'Guardar calendario' }}
+              </button>
+            </div>
+          </div>
+        }
+      </section>
+    }
+
     <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -110,13 +201,91 @@
       }
     </section>
 
+    <!-- PAY-01: cobro en línea con el Mercado Pago de la empresa -->
+    @if (online()?.enabled) {
+      <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-semibold text-slate-900">Cobro en línea</h2>
+            <p class="mt-1 text-sm text-slate-500">Genera un enlace de Mercado Pago para que tu cliente pague. El dinero llega a la cuenta de tu empresa y el pago se registra solo al aprobarse.</p>
+          </div>
+          @if (canUpdatePayments() && onlineConnected()) {
+            <button type="button" (click)="showLinkForm.set(!showLinkForm())" [disabled]="!canCreateLink()"
+              class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+              {{ showLinkForm() ? 'Cerrar' : '+ Enlace de pago' }}
+            </button>
+          }
+        </div>
+        @if (!onlineConnected()) {
+          <p class="mt-4 text-sm text-amber-700">
+            Para cobrar en línea, conecta la cuenta de Mercado Pago de la empresa en
+            <a routerLink="/settings/payments" class="font-medium underline">Configuración › Cobros en línea</a>.
+          </p>
+        }
+        @if (showLinkForm() && canCreateLink()) {
+          <form (ngSubmit)="createLink()" class="mt-6 grid gap-4 md:grid-cols-3">
+            <label class="block text-sm font-medium text-slate-700">Importe *
+              <input type="text" name="linkAmount" [(ngModel)]="linkAmount" required inputmode="decimal" placeholder="1500.00"
+                class="mt-1 block w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5">
+            </label>
+            <label class="block text-sm font-medium text-slate-700">Tipo de pago *
+              <select name="linkType" [(ngModel)]="linkType" class="mt-1 block w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5">
+                <option value="advance">Anticipo</option><option value="installment">Abono</option>
+              </select>
+            </label>
+            <label class="block text-sm font-medium text-slate-700">Vigencia (días)
+              <input type="number" name="linkDays" [(ngModel)]="linkDays" min="1" max="30"
+                class="mt-1 block w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5">
+            </label>
+            <div class="flex justify-end gap-3 md:col-span-3">
+              <button type="submit" [disabled]="!canCreateLink()" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+                {{ linkBusy() ? 'Creando...' : 'Crear enlace' }}
+              </button>
+            </div>
+          </form>
+        }
+        @if (paymentLinks().length) {
+          <div class="mt-5 overflow-x-auto">
+            <table class="w-full min-w-[760px] text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-600">
+                <tr><th class="px-4 py-3">Concepto</th><th class="px-4 py-3">Importe</th><th class="px-4 py-3">Estado</th><th class="px-4 py-3">Vence</th><th class="px-4 py-3 text-right">Acciones</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (link of paymentLinks(); track link.id) {
+                  <tr>
+                    <td class="px-4 py-3"><p>{{ link.description }}</p>@if (!link.live_mode) {<p class="text-xs text-amber-700">Modo de prueba</p>}</td>
+                    <td class="px-4 py-3 font-medium">{{ link.amount | currency:link.currency:'symbol':'1.2-2' }}</td>
+                    <td class="px-4 py-3"><span class="rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="linkStatusClass(link.status)">{{ linkStatusLabel(link.status) }}</span></td>
+                    <td class="px-4 py-3 text-slate-500">{{ link.expires_at ? (link.expires_at + 'Z' | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+                    <td class="px-4 py-3"><div class="flex flex-wrap justify-end gap-2">
+                      @if (link.status === 'open' && link.checkout_url) {
+                        <button type="button" (click)="copyLink(link)" class="text-xs font-medium text-blue-700 hover:underline">{{ copiedLinkId() === link.id ? '¡Copiado!' : 'Copiar enlace' }}</button>
+                        <a [href]="link.checkout_url" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-blue-700 hover:underline">Abrir</a>
+                      }
+                      @if (canUpdatePayments() && (link.status === 'open' || link.status === 'expired')) {
+                        <button type="button" (click)="syncLink(link)" [disabled]="linkBusy()" class="text-xs font-medium text-emerald-700 hover:underline disabled:opacity-50">Verificar pago</button>
+                      }
+                      @if (canUpdatePayments() && link.status === 'open') {
+                        <button type="button" (click)="cancelLink(link)" [disabled]="linkBusy()" class="text-xs font-medium text-red-700 hover:underline disabled:opacity-50">Cancelar</button>
+                      }
+                    </div></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <p class="mt-4 text-xs text-slate-500">EasiAcc no cobra comisión por estos pagos; Mercado Pago aplica sus propias comisiones. Reembolsos y aclaraciones se gestionan desde tu cuenta de Mercado Pago.</p>
+      </section>
+    }
+
     <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div class="flex flex-wrap items-center justify-between gap-4 p-5">
         <h2 class="text-lg font-semibold text-slate-900">Historial de pagos</h2>
         <div class="flex flex-wrap gap-2">
           <input type="search" aria-label="Buscar pagos" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Buscar referencia..." class="rounded-lg border border-slate-300 p-2 text-sm">
           <select aria-label="Filtrar pagos por estado" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)" class="rounded-lg border border-slate-300 p-2 text-sm">
-            <option value="all">Todos</option><option value="pending">Pendientes</option><option value="confirmed">Confirmados</option><option value="cancelled">Cancelados</option>
+            <option value="all">Todos</option><option value="pending">Pendientes</option><option value="confirmed">Confirmados</option><option value="cancelled">Cancelados</option><option value="refunded">Reembolsados</option>
           </select>
         </div>
       </div>

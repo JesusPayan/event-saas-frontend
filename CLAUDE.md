@@ -7,9 +7,10 @@ del dueño y los pendientes de producción están en el `CLAUDE.md` del backend
 ## Producto
 **EasiAcc Events** (siempre «EasiAcc», nunca «EasyAcc»): SaaS multi-tenant para empresas de eventos.
 Este repositorio es la aplicación web Angular que consume la API Flask `/api/v1`.
-Versión actual: **v1.6.2** (S1–S4 del roadmap competitivo: WEB-01, métricas SaaS, kits, tiempos y apartados,
+Versión actual: **v1.7.0** (S1–S5 del roadmap competitivo: WEB-01, métricas SaaS, kits, tiempos y apartados,
 listas de preparación, pipeline de ventas, rol «Finanzas», edición de cotizaciones con versiones y plantillas,
-cotización interactiva por enlace; v1.6.1 y v1.6.2 = mantenimiento); `master` = último release etiquetado.
+cotización interactiva por enlace, cobros con Mercado Pago, calendario y recordatorios de pago, plantillas de
+contrato); `master` = último release etiquetado.
 
 ## Stack
 - Angular 20, componentes **standalone**, **signals**, control de flujo `@if/@for/@switch`.
@@ -49,6 +50,9 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
   (`/platform/organizations`) administra desactivar, archivar y restaurar con motivo.
 - **WEB-01**: `pages/website/*` («Mi página web»), `services/website.service.ts`; la página pública la genera el
   backend (proxy `/e/`, `/web-media/`, `/web-assets/`; nunca usar la clave `/e` sin barra: captura `/events`).
+- **PAY-01**: cobros en línea en `ContractPaymentsService` (no crear otro servicio), `/settings/payments` y la página
+  pública `/pago/resultado`; el menú depende de `capabilities().features.online_payments` (bandera de plataforma).
+- **CTR-01**: plantillas de contrato en `ContractsService`; `/contracts/templates` y `app-contract-terms` (página de firmas).
 - Las plantillas de Angular no aceptan funciones flecha en bindings: usa métodos del componente.
 - Textos de interfaz en español de México.
 
@@ -56,7 +60,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 53 pruebas (con TECH-01)
+npm test               # 65 pruebas (con CTR-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de

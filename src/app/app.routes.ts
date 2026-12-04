@@ -228,6 +228,13 @@ export const routes: Routes = [
         canActivate: [permissionGuard('tenant.read')]
       },
       { path: 'settings/business', pathMatch: 'full', redirectTo: 'settings/modules' },
+      // PAY-01: conexión del Mercado Pago de la empresa (cobros en línea). El servidor valida bandera y permisos.
+      {
+        path: 'settings/payments',
+        loadComponent: () => import('./pages/settings/online-payments/online-payments-settings.component')
+          .then(m => m.OnlinePaymentsSettingsComponent),
+        canActivate: [moduleGuard('COMMERCIAL_PAYMENTS'), permissionGuard('contracts.read')]
+      },
       // WEB-01: EasiAcc Web (Mi página web). El acceso Premium lo valida el servidor.
       {
         path: 'website',
@@ -529,6 +536,12 @@ export const routes: Routes = [
           './pages/contracts/contracts-list.component'
         ).then(m => m.ContractsListComponent)
     },
+    // CTR-01: plantillas de contrato
+    {
+      path: 'templates',
+      loadComponent: () => import('./pages/contracts/contract-templates/contract-templates.component')
+        .then(m => m.ContractTemplatesComponent)
+    },
     {
       path: ':id/signatures',
       loadComponent: () =>
@@ -583,6 +596,12 @@ export const routes: Routes = [
   // =====================================
   // CUSTOMER-PORTAL-01: COTIZACIÓN PARA EL CLIENTE (pública; el token viaja en el #fragmento)
   // =====================================
+  // PAY-01: retorno del cliente final desde Mercado Pago (pública, solo informativa)
+  {
+    path: 'pago/resultado',
+    loadComponent: () => import('./pages/public-payment/public-payment-result.component')
+      .then(m => m.PublicPaymentResultComponent)
+  },
   {
     path: 'cotizacion',
     loadComponent: () => import('./pages/public-quote/public-quote.component').then(m => m.PublicQuoteComponent)

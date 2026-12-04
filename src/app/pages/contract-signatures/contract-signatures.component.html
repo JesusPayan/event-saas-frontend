@@ -42,6 +42,9 @@
   </div>
   }
 
+  <!-- CTR-01: términos del contrato (plantilla o texto) antes de generar el documento -->
+  <app-contract-terms [contractId]="contractId" />
+
   @if (loading() && !data()) {
   <div class="rounded-xl border border-slate-200 bg-white
                 p-8 text-center text-sm text-slate-500">

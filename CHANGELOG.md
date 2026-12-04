@@ -3,6 +3,36 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
+## [1.7.0] — 2026-12-03
+
+Sprint S5 del roadmap competitivo. Requiere el backend v1.7.0. Los cobros en línea (PAY-01) solo se muestran cuando la
+plataforma enciende `payments.mercadopago_connect` (apagada hasta la revisión legal).
+
+### Agregado
+- **Plantillas de contrato** (CTR-01, S5; requiere el backend con CTR-01): página «Plantillas de contrato»
+  (`/contracts/templates`, enlace desde Contratos) para crear, editar, archivar y marcar una predeterminada, con
+  botones para insertar variables. Al generar el contrato desde la cotización se puede elegir la plantilla, y en
+  «Gestión de firmas» la sección «Términos del contrato» permite aplicar una plantilla (con vista previa) o editar el
+  texto mientras el contrato esté en borrador.
+- `tests/contract-templates.test.mjs` (4 pruebas).
+- **Pagos por cobrar en el panel** (PAY-03): indicador con los plazos de los próximos 14 días y los vencidos, y lista
+  con acceso directo a los pagos del contrato (widget `payments_due`, módulo `COMMERCIAL_PAYMENTS`). Los
+  recordatorios del servidor aparecen en la campana de notificaciones.
+- **Calendario de pagos del contrato** (PAY-02, S5; requiere el backend con PAY-02): en «Gestión de pagos y anticipos»
+  se definen los plazos (concepto, fecha, importe, notas), con «Repartir el total en partes iguales» y fechas
+  mensuales sugeridas. Cada plazo muestra lo pendiente y su estado (Pagado, Vencido, Por vencer, Próximo) calculado
+  por el servidor; «Cobrar en línea» prepara el enlace de Mercado Pago por lo pendiente cuando PAY-01 está activo.
+- `tests/payment-schedule.test.mjs` (3 pruebas).
+- **Cobros en línea con Mercado Pago** (PAY-01, S5; requiere el backend con PAY-01). Visible solo cuando la plataforma
+  enciende la bandera `payments.mercadopago_connect` (apagada hasta la revisión legal):
+  - «Administración › Cobros en línea» (`/settings/payments`): conectar o desconectar la cuenta de Mercado Pago de la
+    empresa (OAuth; solo con `billing.manage`), estado de la conexión y aviso de que EasiAcc no cobra comisión.
+  - En «Gestión de pagos y anticipos» del contrato: crear enlaces de pago, copiarlos, abrirlos, verificar el pago y
+    cancelarlos. Los pagos se muestran con el método «Mercado Pago (en línea)» y el estado «Reembolsado».
+  - Página pública `/pago/resultado` a la que Mercado Pago regresa al cliente final.
+- Borrador de cláusulas legales `docs/legal/PAY-01_CLAUSULAS_BORRADOR.md` (pendiente de revisión).
+- `tests/online-payments.test.mjs` (5 pruebas).
+
 ## [1.6.2] — 2026-12-03
 
 Mantenimiento; compatible con el backend v1.6.2 (sin cambios de API ni migraciones).
