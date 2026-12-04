@@ -74,6 +74,12 @@
       <lucide-icon [img]="icons.events" [size]="18" />
       <span>Citas</span>
     </a>
+    @if (auth.hasPermission('agenda.customers.read')) {
+    <a routerLink="/agenda/clients" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.clients" [size]="18" />
+      <span>Clientes</span>
+    </a>
+    }
     <a routerLink="/agenda/availability" routerLinkActive="active" (click)="closeMobile()">
       <lucide-icon [img]="icons.calendar" [size]="18" />
       <span>Disponibilidad</span>

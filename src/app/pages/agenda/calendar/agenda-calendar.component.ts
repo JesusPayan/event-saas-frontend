@@ -6,7 +6,7 @@ import { finalize } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { AgendaBranch, AgendaBranchesService } from '../../../services/agenda-branches.service';
 import { AgendaCatalogService, AgendaServiceItem } from '../../../services/agenda-catalog.service';
-import { AgendaAppointmentsService, STATUS_LABELS } from '../../../services/agenda-appointments.service';
+import { AgendaAppointmentsService, STATUS_LABELS, saveBlob } from '../../../services/agenda-appointments.service';
 import {
   AgendaCalendarService, BlockPayload, CalendarAppointment, CalendarBlock, CalendarView, HoursInterval, WalkInPayload,
   addDays, calendarErrorMessage, fromMinutes, toMinutes, weekday, zonedParts, zonedToUtcIso,
@@ -49,6 +49,8 @@ const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 
       @if (canWalkIn()) { <button type="button" class="btn-primary" (click)="openPanel('walkin')">Walk-in</button> }
       @if (canBlock()) { <button type="button" class="btn-secondary" (click)="openPanel('block')">Bloquear horario</button> }
       <a routerLink="/agenda/availability" class="btn-secondary">Agendar</a>
+      <button type="button" class="btn-secondary" (click)="exportIcs()" [disabled]="!view()"
+        title="Citas del periodo visible para Google Calendar, Outlook o Apple Calendar">Exportar .ics</button>
     </div>
   </header>
 
@@ -445,6 +447,17 @@ export class AgendaCalendarComponent implements OnInit {
       this.date.set(addDays(d, step * (this.mode() === 'week' ? 7 : 1)));
     }
     this.load();
+  }
+
+  /** AGENDA-CALENDAR-02: descarga las citas del periodo visible (en semana, del profesional filtrado). */
+  exportIcs(): void {
+    const v = this.view();
+    if (!v) return;
+    const pro = this.mode() === 'week' ? this.proFilter() : null;
+    this.appointments.calendarIcs(v.branch_id, v.from, v.to, pro).subscribe({
+      next: blob => saveBlob(blob, `agenda-${v.from}-${v.to}.ics`),
+      error: e => this.error.set(calendarErrorMessage(e)),
+    });
   }
 
   // ------------------------------------------------------------------------------------------- dibujo

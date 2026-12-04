@@ -5,7 +5,7 @@ import { finalize } from 'rxjs';
 
 import { AuthService } from '../../../services/auth.service';
 import { AgendaBranch, AgendaBranchesService } from '../../../services/agenda-branches.service';
-import { AgendaCatalogService, AgendaProfessional } from '../../../services/agenda-catalog.service';
+import { AgendaCatalogService, AgendaProfessional, AgendaServiceItem } from '../../../services/agenda-catalog.service';
 import {
   AgendaAppointmentsService, Appointment, AppointmentList, AppointmentStatus, STATUS_BADGES, STATUS_LABELS,
   appointmentErrorMessage,
@@ -14,7 +14,7 @@ import { money } from './agenda-appointment-format';
 
 interface DayGroup { date: string; items: Appointment[]; }
 
-/** AGENDA-BOOKING-02: lista de citas por rango de fechas locales (máximo 62 días; el servidor filtra). */
+/** AGENDA-BOOKING-02 / CALENDAR-02: lista y búsqueda de citas por rango de fechas locales (máximo 62 días; el servidor filtra). */
 @Component({
   selector: 'app-agenda-appointments',
   standalone: true,
@@ -24,7 +24,7 @@ interface DayGroup { date: string; items: Appointment[]; }
   <header class="flex flex-wrap items-end justify-between gap-3">
     <div class="space-y-1">
       <h1 class="page-title">Citas</h1>
-      <p class="page-subtitle">Citas reservadas por sucursal, profesional y estado.</p>
+      <p class="page-subtitle">Busca y filtra citas por cliente, servicio, sucursal, profesional y estado.</p>
     </div>
     @if (canBook()) {
       <a routerLink="/agenda/availability" class="btn-primary">Agendar desde disponibilidad</a>
@@ -34,6 +34,18 @@ interface DayGroup { date: string; items: Appointment[]; }
   @if (error()) { <div role="alert" class="alert-error">{{ error() }}</div> }
 
   <form class="card grid gap-4 sm:grid-cols-2 lg:grid-cols-5" (ngSubmit)="load()">
+    <div class="sm:col-span-2 lg:col-span-3">
+      <label class="form-label" for="f-q">Buscar</label>
+      <input id="f-q" name="q" type="search" class="form-control" maxlength="80" [(ngModel)]="q"
+        placeholder="Cliente, teléfono, correo, servicio o notas" />
+    </div>
+    <div class="lg:col-span-2">
+      <label class="form-label" for="f-service">Servicio</label>
+      <select id="f-service" name="service" class="form-control" [(ngModel)]="serviceId">
+        <option [ngValue]="null">Todos</option>
+        @for (s of services(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
+      </select>
+    </div>
     <div>
       <label class="form-label" for="f-from">Desde</label>
       <input id="f-from" name="from" type="date" class="form-control" [(ngModel)]="from" />
@@ -84,6 +96,7 @@ interface DayGroup { date: string; items: Appointment[]; }
                   <span class="inline-block h-3 w-3 rounded-full" [style.background-color]="a.professional.color" aria-hidden="true"></span>
                   <strong>{{ a.start_local }}–{{ a.end_local }}</strong>
                   {{ a.client?.name || 'Sin cliente' }} · {{ a.service_name }}@if (a.variant_name) { ({{ a.variant_name }}) }
+                  @if (a.series_id) { <span class="rounded bg-slate-100 px-1.5 text-xs text-slate-600" title="Cita recurrente">↻ Serie</span> }
                   <span class="text-slate-500">· {{ a.professional.display_name }}</span>
                 </span>
                 <span class="inline-flex items-center gap-2">
@@ -110,6 +123,7 @@ export class AgendaAppointmentsComponent implements OnInit {
 
   readonly branches = signal<AgendaBranch[]>([]);
   readonly professionals = signal<AgendaProfessional[]>([]);
+  readonly services = signal<AgendaServiceItem[]>([]);
   readonly list = signal<AppointmentList | null>(null);
   readonly groups = signal<DayGroup[]>([]);
   readonly loading = signal(false);
@@ -122,10 +136,13 @@ export class AgendaAppointmentsComponent implements OnInit {
   branchId: number | null = null;
   professionalId: number | null = null;
   status = '';
+  q = '';
+  serviceId: number | null = null;
 
   ngOnInit(): void {
     this.branchesApi.listBranches().subscribe({ next: b => this.branches.set(b), error: () => undefined });
     this.catalog.listProfessionals().subscribe({ next: p => this.professionals.set(p), error: () => undefined });
+    this.catalog.listServices().subscribe({ next: s => this.services.set(s), error: () => undefined });
     this.load();
   }
 
@@ -136,6 +153,7 @@ export class AgendaAppointmentsComponent implements OnInit {
       : this.statuses.filter(s => s !== 'canceled' && s !== 'expired');
     this.api.list({
       from: this.from || null, to: this.to || null, branchId: this.branchId, professionalId: this.professionalId, statuses,
+      serviceId: this.serviceId, q: this.q,
     }).pipe(finalize(() => this.loading.set(false))).subscribe({
       next: l => { this.list.set(l); this.groups.set(this.group(l.items)); },
       error: e => { this.list.set(null); this.groups.set([]); this.error.set(appointmentErrorMessage(e)); },

@@ -305,6 +305,21 @@ export const routes: Routes = [
         canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
       },
       {
+        path: 'agenda/series/:id',
+        loadComponent: () => import('./pages/agenda/appointments/agenda-series.component').then(m => m.AgendaSeriesComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/clients',
+        loadComponent: () => import('./pages/agenda/clients/agenda-clients.component').then(m => m.AgendaClientsComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.customers.read')]
+      },
+      {
+        path: 'agenda/clients/:id',
+        loadComponent: () => import('./pages/agenda/clients/agenda-client-profile.component').then(m => m.AgendaClientProfileComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.customers.read')]
+      },
+      {
         path: 'agenda/calendar',
         loadComponent: () => import('./pages/agenda/calendar/agenda-calendar.component').then(m => m.AgendaCalendarComponent),
         canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
