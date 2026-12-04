@@ -5,6 +5,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 
 import { SidebarComponent } from '../sidebar/sidebar';
+import { AppSwitcherComponent } from '../../../shared/components/app-switcher/app-switcher';
 import { AuthService } from '../../../services/auth.service';
 import { BRAND } from '../../../core/brand';
 import { BillingNoticeService } from '../../../services/billing-notice.service';
@@ -16,7 +17,8 @@ import { AppNotification, WebsiteService } from '../../../services/website.servi
   imports: [
     RouterOutlet,
     RouterLink,
-    SidebarComponent
+    SidebarComponent,
+    AppSwitcherComponent
   ],
   templateUrl: './admin-layout.component.html'
 })

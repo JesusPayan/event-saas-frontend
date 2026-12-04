@@ -1,6 +1,8 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
 import { AuthService } from './auth.service';
+import { SuiteService } from './suite.service';
 
 export const authGuard: CanActivateFn = () => {
   const auth = inject(AuthService); 
@@ -55,4 +57,16 @@ export const onboardingGuard: CanActivateFn = () => {
   const caps = auth.capabilities();
   const pending = caps?.onboarding === 'pending' || caps?.onboarding === 'in_progress';
   return pending && auth.hasPermission('members.manage') ? router.createUrlTree(['/onboarding']) : true;
+};
+
+/**
+ * AGENDA-CORE-01: ruta de una app de EasiAcc Suite. Consulta al servidor (que decide siempre);
+ * sin acceso, lleva al portal de aplicaciones con el motivo.
+ */
+export const appGuard = (code: string): CanActivateFn => () => {
+  const suite = inject(SuiteService); const router = inject(Router);
+  return suite.access(code).pipe(
+    map(r => r.allowed ? true : router.createUrlTree(['/suite'], { queryParams: { app: code, reason: r.reason } })),
+    catchError(() => of(router.createUrlTree(['/suite'], { queryParams: { app: code, reason: 'app_unavailable' } }))),
+  );
 };

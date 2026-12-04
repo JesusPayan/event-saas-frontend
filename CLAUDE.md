@@ -53,6 +53,9 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 - **PAY-01**: cobros en línea en `ContractPaymentsService` (no crear otro servicio), `/settings/payments` y la página
   pública `/pago/resultado`; el menú depende de `capabilities().features.online_payments` (bandera de plataforma).
 - **CTR-01**: plantillas de contrato en `ContractsService`; `/contracts/templates` y `app-contract-terms` (página de firmas).
+- **EasiAcc Suite (AGENDA-CORE-01)**: `SuiteService`, `appGuard(code)` (el servidor decide), `/suite` y selector de
+  apps en el encabezado; rutas de Agenda bajo `/agenda` con `appGuard('agenda')` + `permissionGuard('agenda.*')`; el
+  sidebar cambia de menú con `appForUrl` (`core/suite.ts`). Plan en `docs/agenda/` del backend.
 - Las plantillas de Angular no aceptan funciones flecha en bindings: usa métodos del componente.
 - Textos de interfaz en español de México.
 
@@ -60,7 +63,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 65 pruebas (con CTR-01)
+npm test               # 72 pruebas (con AGENDA-CORE-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de

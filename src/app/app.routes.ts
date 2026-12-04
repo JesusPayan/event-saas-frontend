@@ -8,7 +8,8 @@ import {
   landingGuard,
   platformGuard,
   moduleGuard,
-  onboardingGuard
+  onboardingGuard,
+  appGuard
 } from './services/auth.guard';
 
 import { AdminLayoutComponent } from './layout/sidebar/admin-layout/admin-layout.component';
@@ -219,6 +220,22 @@ export const routes: Routes = [
           import('./pages/dashboard-component/dashboard.component')
             .then(m => m.DashboardComponent),
         canActivate: [onboardingGuard]
+      },
+      // AGENDA-CORE-01: EasiAcc Suite — portal de aplicaciones y EasiAcc Agenda (el servidor decide el acceso)
+      {
+        path: 'suite',
+        loadComponent: () => import('./pages/suite/suite-page.component').then(m => m.SuitePageComponent)
+      },
+      {
+        path: 'agenda',
+        loadComponent: () => import('./pages/agenda/agenda-home/agenda-home.component').then(m => m.AgendaHomeComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/settings/terminology',
+        loadComponent: () => import('./pages/agenda/agenda-terminology/agenda-terminology.component')
+          .then(m => m.AgendaTerminologyComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
       },
       // MOD-01: configuración de giros y módulos de la empresa
       {

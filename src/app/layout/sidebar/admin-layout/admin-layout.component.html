@@ -47,6 +47,9 @@
 
           </div>
 
+          <!-- AGENDA-CORE-01: selector de aplicaciones de EasiAcc Suite -->
+          <app-app-switcher />
+
           <!-- WEB-01: notificaciones -->
           @if (auth.tenant()) {
           <div class="relative">
@@ -123,6 +126,10 @@
 
               <!-- UX-NAV-01: accesos de cuenta fuera del menú lateral -->
               <nav class="mt-1 flex flex-col" aria-label="Cuenta">
+                @if (auth.tenant()) {
+                <a routerLink="/suite"
+                  class="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">Mis aplicaciones</a>
+                }
                 @if (auth.tenant() && auth.hasPermission('tenant.read') && !auth.delegatedAccess()) {
                 <a routerLink="/billing/subscription"
                   class="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">Mi suscripción</a>
