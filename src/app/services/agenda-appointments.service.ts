@@ -26,7 +26,7 @@ export interface Appointment {
   client: AppointmentClient | null; service_id: number; variant_id: number | null;
   service_name: string | null; variant_name: string | null; price: string | null; deposit_amount: string | null;
   currency: string | null; duration_minutes: number | null; hold_expires_at: string | null; hold_expired: boolean;
-  source: string;
+  source: string; series_id?: number | null;
   // Solo en detalle
   notes?: string | null; cancel_reason?: string | null; created_at?: string;
   allowed_transitions?: AppointmentStatus[]; can_reschedule?: boolean;
@@ -37,7 +37,7 @@ export interface AppointmentList { from: string; to: string; timezone: string; i
 
 export interface AppointmentQuery {
   from?: string | null; to?: string | null; branchId?: number | null; professionalId?: number | null;
-  clientId?: number | null; statuses?: string[];
+  clientId?: number | null; statuses?: string[]; serviceId?: number | null; q?: string | null;
 }
 
 export interface NewClient { first_name: string; last_name?: string; phone?: string; email?: string; }
@@ -46,6 +46,54 @@ export interface CreateAppointment {
   branch_id: number; service_id: number; variant_id?: number; professional_id?: number; start_at: string;
   client_id?: number; client?: NewClient; notes?: string;
   status?: 'confirmed' | 'pending_confirmation' | 'pending_payment'; hold_minutes?: number;
+}
+
+export type SeriesFrequency = 'weekly' | 'biweekly' | 'monthly';
+
+export const FREQUENCY_LABELS: Record<SeriesFrequency, string> = {
+  weekly: 'Cada semana', biweekly: 'Cada 2 semanas', monthly: 'Cada mes',
+};
+
+/** AGENDA-CALENDAR-02: serie de citas recurrentes (misma hora local de la sucursal). */
+export interface CreateSeries extends Omit<CreateAppointment, 'hold_minutes' | 'status'> {
+  status?: 'confirmed' | 'pending_confirmation';
+  recurrence: { frequency: SeriesFrequency; count: number };
+  skip_unavailable?: boolean;
+}
+
+export interface SeriesOccurrence {
+  start_at: string; date_local: string; start_local: string; available: boolean;
+  professional?: { id: number; display_name: string }; reason?: string;
+}
+
+export interface SeriesPreview {
+  branch_id: number; timezone: string; frequency: SeriesFrequency; count: number; available_count: number;
+  occurrences: SeriesOccurrence[];
+}
+
+export interface AppointmentSeries {
+  id: number; branch_id: number; client_id: number | null; frequency: SeriesFrequency; occurrences: number;
+  first_date: string; local_time: string; created_by: number | null; created_at: string; appointments: Appointment[];
+  skipped?: SeriesOccurrence[]; canceled_ids?: number[];
+}
+
+export interface ClientProfile {
+  client: {
+    id: number; first_name: string; last_name: string | null; name: string; phone: string | null;
+    whatsapp: string | null; email: string | null; notes: string | null; status: string; created_at: string | null;
+  };
+  stats: {
+    total: number; visits: number; completed: number; no_show: number; canceled: number; upcoming: number;
+    first_visit_at: string | null; last_visit_at: string | null; spent_by_currency: Record<string, string>;
+    favorite_service: { name: string; count: number } | null;
+    favorite_professional: { id: number; display_name: string | null; count: number } | null;
+  };
+  next_appointment: Appointment | null; appointments: Appointment[]; appointments_truncated: boolean;
+}
+
+export interface ClientUpdate {
+  first_name?: string; last_name?: string | null; phone?: string | null; whatsapp?: string | null;
+  email?: string | null; notes?: string | null;
 }
 
 export interface ReschedulePayload { start_at: string; professional_id?: number; reason?: string; }
@@ -115,6 +163,13 @@ export const APPOINTMENT_ERRORS: Record<string, string> = {
   invalid_idempotency_key: 'No se pudo enviar la solicitud; recarga la página.',
   idempotency_key_conflict: 'La solicitud ya se registró con otros datos; recarga la página.',
   idempotency_retry_required: 'La reserva se está procesando; espera unos segundos y revisa la lista de citas.',
+  invalid_frequency: 'Elige cada cuánto se repite.',
+  invalid_number: 'Revisa el número capturado.',
+  invalid_boolean: 'Un dato no es válido.',
+  series_unavailable: 'Algunas fechas de la serie no están libres; revisa la vista previa o permite omitirlas.',
+  series_too_long: 'La serie no puede pasar de un año.',
+  series_not_found: 'La serie no existe o no pertenece a tu empresa.',
+  nothing_to_cancel: 'La serie no tiene citas futuras que se puedan cancelar.',
 };
 
 export function appointmentErrorMessage(e: { error?: { error?: string } } | null | undefined): string {
@@ -135,6 +190,8 @@ export class AgendaAppointmentsService {
     if (q.professionalId) params = params.set('professional_id', String(q.professionalId));
     if (q.clientId) params = params.set('client_id', String(q.clientId));
     if (q.statuses?.length) params = params.set('status', q.statuses.join(','));
+    if (q.serviceId) params = params.set('service_id', String(q.serviceId));
+    if (q.q?.trim()) params = params.set('q', q.q.trim());
     return this.http.get<AppointmentList>(`${this.baseUrl}/appointments`, { params });
   }
 
@@ -165,4 +222,52 @@ export class AgendaAppointmentsService {
     return this.http.get<{ items: AppointmentClient[] }>(`${this.baseUrl}/clients`, { params: { q } })
       .pipe(map(r => r.items));
   }
+
+  // ------------------------------------------------------------------------- AGENDA-CALENDAR-02
+
+  previewSeries(payload: CreateSeries): Observable<SeriesPreview> {
+    return this.http.post<SeriesPreview>(`${this.baseUrl}/appointments/recurring/preview`, payload);
+  }
+
+  createSeries(payload: CreateSeries, idempotencyKey: string): Observable<AppointmentSeries> {
+    return this.http.post<AppointmentSeries>(`${this.baseUrl}/appointments/recurring`, payload,
+      { headers: { 'Idempotency-Key': idempotencyKey } });
+  }
+
+  getSeries(id: number): Observable<AppointmentSeries> {
+    return this.http.get<AppointmentSeries>(`${this.baseUrl}/series/${id}`);
+  }
+
+  cancelSeries(id: number, reason: string): Observable<AppointmentSeries> {
+    return this.http.post<AppointmentSeries>(`${this.baseUrl}/series/${id}/cancel`, { reason });
+  }
+
+  clientProfile(id: number): Observable<ClientProfile> {
+    return this.http.get<ClientProfile>(`${this.baseUrl}/clients/${id}`);
+  }
+
+  updateClient(id: number, payload: ClientUpdate): Observable<ClientProfile> {
+    return this.http.patch<ClientProfile>(`${this.baseUrl}/clients/${id}`, payload);
+  }
+
+  /** Archivos .ics: se descargan con la sesión (token y empresa), no con un enlace público. */
+  appointmentIcs(id: number): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/appointments/${id}/ics`, { responseType: 'blob' });
+  }
+
+  calendarIcs(branchId: number, from: string, to: string, professionalId?: number | null): Observable<Blob> {
+    let params = new HttpParams().set('branch_id', String(branchId)).set('from', from).set('to', to);
+    if (professionalId) params = params.set('professional_id', String(professionalId));
+    return this.http.get(`${this.baseUrl}/calendar.ics`, { params, responseType: 'blob' });
+  }
+}
+
+/** Guarda un archivo descargado con la sesión (crea un enlace temporal). */
+export function saveBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

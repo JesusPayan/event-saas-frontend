@@ -7,7 +7,7 @@ import { AuthService } from '../../../services/auth.service';
 import { AgendaAvailabilityService, AvailabilitySlot, DAY_REASON_LABELS } from '../../../services/agenda-availability.service';
 import {
   AgendaAppointmentsService, Appointment, AppointmentHistory, AppointmentStatus, HISTORY_EVENTS, STATUS_BADGES,
-  STATUS_LABELS, TRANSITION_ACTIONS, appointmentErrorMessage,
+  STATUS_LABELS, TRANSITION_ACTIONS, appointmentErrorMessage, saveBlob,
 } from '../../../services/agenda-appointments.service';
 import { dateTimeLabel, money } from './agenda-appointment-format';
 
@@ -32,8 +32,16 @@ import { dateTimeLabel, money } from './agenda-appointment-format';
         <h1 class="page-title">{{ a.service_name }}@if (a.variant_name) { · {{ a.variant_name }} }</h1>
         <p class="page-subtitle">{{ a.date_local }}, {{ a.start_local }}–{{ a.end_local }} ({{ a.timezone }})</p>
       </div>
-      <span class="rounded-full px-3 py-1 text-sm font-semibold" [class]="badge(a)">{{ label(a) }}</span>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="btn-secondary" (click)="downloadIcs(a)" title="Para Google Calendar, Outlook o Apple Calendar">Descargar .ics</button>
+        <span class="rounded-full px-3 py-1 text-sm font-semibold" [class]="badge(a)">{{ label(a) }}</span>
+      </div>
     </header>
+
+    @if (a.series_id) {
+      <p class="text-sm text-slate-700">↻ Esta cita es parte de una serie recurrente.
+        <a [routerLink]="['/agenda/series', a.series_id]" class="font-semibold text-blue-700 underline">Ver la serie</a></p>
+    }
 
     @if (a.status === 'pending_payment' && a.hold_expires_at) {
       <div role="note" class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -44,7 +52,9 @@ import { dateTimeLabel, money } from './agenda-appointment-format';
 
     <div class="card grid gap-3 text-sm text-slate-700 sm:grid-cols-2">
       <div><p class="form-label">Cliente</p>
-        <p>{{ a.client?.name || 'Sin cliente' }}</p>
+        @if (a.client && canSeeClients()) {
+          <p><a [routerLink]="['/agenda/clients', a.client.id]" class="font-semibold text-blue-700 underline">{{ a.client.name }}</a></p>
+        } @else { <p>{{ a.client?.name || 'Sin cliente' }}</p> }
         @if (a.client?.phone) { <p class="text-slate-500">{{ a.client?.phone }}</p> }
         @if (a.client?.email) { <p class="text-slate-500">{{ a.client?.email }}</p> }</div>
       <div><p class="form-label">Profesional</p>
@@ -165,6 +175,15 @@ export class AgendaAppointmentDetailComponent implements OnInit {
   rDate = '';
   rAnyPro = false;
   rNote = '';
+
+  readonly canSeeClients = () => this.auth.hasPermission('agenda.customers.read');
+
+  downloadIcs(a: Appointment): void {
+    this.api.appointmentIcs(a.id).subscribe({
+      next: blob => saveBlob(blob, `cita-${a.id}.ics`),
+      error: e => this.error.set(appointmentErrorMessage(e)),
+    });
+  }
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));

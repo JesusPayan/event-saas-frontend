@@ -67,6 +67,9 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
   Calendario (AGENDA-CALENDAR-01): `AgendaCalendarService` (con `zonedParts`/`zonedToUtcIso` para la zona de la
   sucursal) y `pages/agenda/calendar`; arrastrar llama a `reschedule` y el servidor revalida; bloqueos y walk-ins
   también los valida el servidor.
+  Series, clientes e iCalendar (AGENDA-CALENDAR-02): en `AgendaAppointmentsService` (no crear otro servicio);
+  `pages/agenda/appointments/agenda-series.component` y `pages/agenda/clients`; los `.ics` se piden como `blob` con la
+  sesión y se guardan con `saveBlob` (no hay enlace público).
 - Las plantillas de Angular no aceptan funciones flecha en bindings: usa métodos del componente.
 - Textos de interfaz en español de México.
 
@@ -74,7 +77,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 105 pruebas (con AGENDA-CALENDAR-01)
+npm test               # 110 pruebas (con AGENDA-CALENDAR-02)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de

@@ -8,7 +8,8 @@ import { AgendaBranch, AgendaBranchesService } from '../../../services/agenda-br
 import { AgendaCatalogService, AgendaServiceItem } from '../../../services/agenda-catalog.service';
 import { AgendaAvailabilityService, SlotProfessional } from '../../../services/agenda-availability.service';
 import {
-  AgendaAppointmentsService, AppointmentClient, CreateAppointment, appointmentErrorMessage,
+  AgendaAppointmentsService, AppointmentClient, CreateAppointment, CreateSeries, FREQUENCY_LABELS, SeriesFrequency,
+  SeriesPreview, appointmentErrorMessage,
 } from '../../../services/agenda-appointments.service';
 import { localDate, money } from './agenda-appointment-format';
 
@@ -104,10 +105,10 @@ import { localDate, money } from './agenda-appointment-format';
           <select id="b-status" name="status" class="form-control" [(ngModel)]="status">
             <option value="confirmed">Confirmada</option>
             <option value="pending_confirmation">Por confirmar</option>
-            <option value="pending_payment">Apartada (pago pendiente)</option>
+            @if (!repeat) { <option value="pending_payment">Apartada (pago pendiente)</option> }
           </select>
         </div>
-        @if (status === 'pending_payment') {
+        @if (status === 'pending_payment' && !repeat) {
           <div>
             <label class="form-label" for="b-hold">Apartar durante (minutos)</label>
             <input id="b-hold" name="hold" type="number" min="5" max="1440" class="form-control" [(ngModel)]="holdMinutes" />
@@ -115,13 +116,55 @@ import { localDate, money } from './agenda-appointment-format';
           </div>
         }
       </div>
+      <fieldset class="space-y-3 rounded-lg border border-slate-200 p-3">
+        <label class="inline-flex items-center gap-2 text-sm font-semibold text-slate-900">
+          <input type="checkbox" name="repeat" [(ngModel)]="repeat" (ngModelChange)="onRepeat()" /> Repetir esta cita (cita recurrente)
+        </label>
+        @if (repeat) {
+          <div class="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label class="form-label" for="r-freq">Frecuencia</label>
+              <select id="r-freq" name="freq" class="form-control" [(ngModel)]="frequency" (ngModelChange)="preview.set(null)">
+                @for (f of frequencies; track f.value) { <option [value]="f.value">{{ f.label }}</option> }
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="r-count">Número de citas</label>
+              <input id="r-count" name="count" type="number" min="2" max="26" class="form-control" [(ngModel)]="count"
+                (ngModelChange)="preview.set(null)" />
+            </div>
+            <div class="flex items-end">
+              <button type="button" class="btn-secondary w-full" (click)="loadPreview()" [disabled]="previewing()">
+                {{ previewing() ? 'Revisando…' : 'Ver fechas' }}</button>
+            </div>
+          </div>
+          <p class="form-hint">Misma hora local de la sucursal; cada mes = mismo día (o el último del mes). De 2 a 26 citas.</p>
+          @if (preview(); as pv) {
+            <p class="text-sm text-slate-700">{{ pv.available_count }} de {{ pv.count }} fechas libres hoy:</p>
+            <ul class="grid gap-1 text-sm sm:grid-cols-2">
+              @for (o of pv.occurrences; track o.start_at) {
+                <li [class]="o.available ? 'text-slate-800' : 'text-rose-700'">
+                  {{ o.available ? '✓' : '✕' }} {{ o.date_local }} {{ o.start_local }}
+                  @if (o.available && o.professional) { · {{ o.professional.display_name }} } @else if (!o.available) { · no disponible }
+                </li>
+              }
+            </ul>
+          }
+          <label class="inline-flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" name="skip" [(ngModel)]="skipUnavailable" /> Omitir las fechas que no estén libres
+          </label>
+          <p class="form-hint">Sin esta opción, si alguna fecha está ocupada no se agenda ninguna.</p>
+        }
+      </fieldset>
+
       <div>
         <label class="form-label" for="b-notes">Notas</label>
         <textarea id="b-notes" name="notes" rows="3" maxlength="1000" class="form-control" [(ngModel)]="notes"></textarea>
       </div>
       <div class="flex justify-end gap-2">
         <a routerLink="/agenda/availability" class="btn-secondary">Cancelar</a>
-        <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? 'Reservando…' : 'Reservar' }}</button>
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Reservando…' : (repeat ? 'Reservar ' + count + ' citas' : 'Reservar') }}</button>
       </div>
     </form>
   }
@@ -149,6 +192,10 @@ export class AgendaAppointmentNewComponent implements OnInit {
   readonly searched = signal(false);
   readonly selectedClient = signal<AppointmentClient | null>(null);
   readonly canSearchClients = () => this.auth.hasPermission('agenda.customers.read');
+  readonly preview = signal<SeriesPreview | null>(null);
+  readonly previewing = signal(false);
+  readonly frequencies = (Object.keys(FREQUENCY_LABELS) as SeriesFrequency[])
+    .map(value => ({ value, label: FREQUENCY_LABELS[value] }));
 
   branchId = 0;
   serviceId = 0;
@@ -161,6 +208,10 @@ export class AgendaAppointmentNewComponent implements OnInit {
   status: 'confirmed' | 'pending_confirmation' | 'pending_payment' = 'confirmed';
   holdMinutes = 30;
   notes = '';
+  repeat = false;
+  frequency: SeriesFrequency = 'weekly';
+  count = 4;
+  skipUnavailable = false;
   private idempotencyKey = crypto.randomUUID();
 
   ngOnInit(): void {
@@ -222,6 +273,29 @@ export class AgendaAppointmentNewComponent implements OnInit {
     });
   }
 
+  onRepeat(): void {
+    this.preview.set(null);
+    if (this.repeat && this.status === 'pending_payment') this.status = 'confirmed';
+  }
+
+  private seriesBase(): CreateSeries {
+    const payload: CreateSeries = {
+      branch_id: this.branchId, service_id: this.serviceId, professional_id: this.professionalId,
+      start_at: this.startAt, recurrence: { frequency: this.frequency, count: Number(this.count) },
+    };
+    if (this.variantId) payload.variant_id = this.variantId;
+    return payload;
+  }
+
+  loadPreview(): void {
+    this.error.set(null);
+    this.previewing.set(true);
+    this.api.previewSeries(this.seriesBase()).pipe(finalize(() => this.previewing.set(false))).subscribe({
+      next: p => this.preview.set(p),
+      error: e => this.error.set(appointmentErrorMessage(e)),
+    });
+  }
+
   submit(): void {
     this.error.set(null);
     const payload: CreateAppointment = {
@@ -230,7 +304,7 @@ export class AgendaAppointmentNewComponent implements OnInit {
     };
     if (this.variantId) payload.variant_id = this.variantId;
     if (this.notes.trim()) payload.notes = this.notes.trim();
-    if (this.status === 'pending_payment') payload.hold_minutes = Number(this.holdMinutes);
+    if (this.status === 'pending_payment' && !this.repeat) payload.hold_minutes = Number(this.holdMinutes);
     if (this.clientMode === 'existing') {
       const c = this.selectedClient();
       if (!c) { this.error.set('Elige un cliente de la búsqueda o captura uno nuevo.'); return; }
@@ -245,13 +319,26 @@ export class AgendaAppointmentNewComponent implements OnInit {
       if (n.email.trim()) payload.client.email = n.email.trim();
     }
     this.saving.set(true);
+    const onError = (e: { error?: { error?: string } }) => {
+      // Con una respuesta de error el servidor no creó nada: una nueva llave permite reintentar con otros datos.
+      if (e?.error?.error !== 'idempotency_retry_required') this.idempotencyKey = crypto.randomUUID();
+      this.error.set(appointmentErrorMessage(e));
+    };
+    if (this.repeat) {
+      const { hold_minutes: _hold, status, ...rest } = payload;
+      const series: CreateSeries = {
+        ...rest, status: status === 'pending_confirmation' ? 'pending_confirmation' : 'confirmed',
+        recurrence: { frequency: this.frequency, count: Number(this.count) }, skip_unavailable: this.skipUnavailable,
+      };
+      this.api.createSeries(series, this.idempotencyKey).pipe(finalize(() => this.saving.set(false))).subscribe({
+        next: s => this.router.navigate(['/agenda/series', s.id], { state: { skipped: s.skipped ?? [] } }),
+        error: onError,
+      });
+      return;
+    }
     this.api.create(payload, this.idempotencyKey).pipe(finalize(() => this.saving.set(false))).subscribe({
       next: a => this.router.navigate(['/agenda/appointments', a.id]),
-      error: e => {
-        // Con una respuesta de error el servidor no creó la cita: una nueva llave permite reintentar con otros datos.
-        if (e?.error?.error !== 'idempotency_retry_required') this.idempotencyKey = crypto.randomUUID();
-        this.error.set(appointmentErrorMessage(e));
-      },
+      error: onError,
     });
   }
 }

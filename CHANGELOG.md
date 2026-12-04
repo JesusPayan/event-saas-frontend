@@ -65,6 +65,15 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   ahora (cliente opcional, `Idempotency-Key`, `agenda.create`). `AgendaCalendarService`
   (`services/agenda-calendar.service.ts`). `tests/agenda-calendar.test.mjs` (6 pruebas).
 
+- **Búsqueda, citas recurrentes, clientes y .ics en EasiAcc Agenda** (AGENDA-CALENDAR-02, Sprint 7; requiere el
+  backend con AGENDA-CALENDAR-02): «Citas» busca en el servidor por cliente, teléfono, correo, servicio o notas y filtra
+  por servicio; al agendar, «Repetir esta cita» (cada semana, cada 2 semanas o cada mes, de 2 a 26 citas) con «Ver
+  fechas» (vista previa del servidor) y «Omitir las fechas que no estén libres»; página de la serie
+  (`/agenda/series/:id`) con «Cancelar citas futuras» (`agenda.cancel`). «Clientes» (`/agenda/clients`, menú con
+  `agenda.customers.read`) y perfil (`/agenda/clients/:id`) con métricas e historial calculados por el servidor y
+  edición de contacto y notas (`agenda.customers.manage`). «Descargar .ics» en el detalle de la cita y «Exportar .ics»
+  en el calendario (descarga con la sesión). `tests/agenda-calendar02.test.mjs` (5 pruebas).
+
 ### Cambiado
 - `tests/suite.test.mjs`: el inicio de Agenda ya puede enlazar a servicios y profesionales; sigue prohibido enlazar a
   citas o calendario, que aún no existen.

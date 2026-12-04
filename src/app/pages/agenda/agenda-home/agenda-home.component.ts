@@ -63,6 +63,11 @@ import { AuthService } from '../../../services/auth.service';
         para moverla, bloquea horarios (comida, juntas) y registra clientes sin cita (walk-in).
         <a routerLink="/agenda/calendar" class="ml-1 font-semibold text-blue-700 underline">Abrir calendario</a>
       </li>
+      <li>
+        <span class="font-medium">Clientes:</span> historial de citas, visitas, inasistencias, consumo y notas de cada
+        cliente; busca citas por cliente o servicio, agenda citas recurrentes y exporta a tu calendario (.ics).
+        <a routerLink="/agenda/clients" class="ml-1 font-semibold text-blue-700 underline">Ver clientes</a>
+      </li>
     </ul>
   </div>
 
