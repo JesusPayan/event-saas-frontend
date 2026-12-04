@@ -38,12 +38,22 @@ import { AuthService } from '../../../services/auth.service';
         <span class="font-medium">Recursos:</span> cabinas, sillas, salas o equipos de cada sucursal, con su capacidad.
         <a routerLink="/agenda/resources" class="ml-1 font-semibold text-blue-700 underline">Ver recursos</a>
       </li>
+      <li>
+        <span class="font-medium">Servicios:</span> duración, tiempos de preparación y limpieza, precio, anticipo, variantes,
+        sucursales donde se ofrecen y recursos que ocupan.
+        <a routerLink="/agenda/services" class="ml-1 font-semibold text-blue-700 underline">Ver servicios</a>
+      </li>
+      <li>
+        <span class="font-medium">Profesionales:</span> servicios que realizan, sucursales, horario semanal y ausencias
+        (vacaciones, incapacidad, capacitación).
+        <a routerLink="/agenda/professionals" class="ml-1 font-semibold text-blue-700 underline">Ver profesionales</a>
+      </li>
     </ul>
   </div>
 
   <div class="card space-y-2">
     <h2 class="text-lg font-semibold text-slate-900">Próximamente</h2>
-    <p class="text-sm text-slate-600">Servicios, profesionales, calendario, reservaciones en línea y cobro de anticipos.
+    <p class="text-sm text-slate-600">Calendario, reservaciones en línea y cobro de anticipos.
       Te avisaremos cuando cada módulo esté listo; todavía no se pueden agendar citas.</p>
   </div>
 

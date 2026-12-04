@@ -22,6 +22,18 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   capacidad, filtro y desactivar/reactivar. Los títulos usan la terminología de la empresa. Servicio
   `AgendaBranchesService` (`services/agenda-branches.service.ts`) con todos los errores del servidor en español.
 - `tests/agenda-branches.test.mjs` (6 pruebas).
+- **Servicios y profesionales de EasiAcc Agenda** (AGENDA-CATALOG-01, Sprint 3; requiere el backend con
+  AGENDA-CATALOG-01): «Servicios» (`/agenda/services`) con filtro por categoría y administración de categorías; detalle
+  con duración, preparación y limpieza, precio y moneda, anticipo (el importe lo calcula el servidor), variantes,
+  sucursales y recursos requeridos. «Profesionales» (`/agenda/professionals`) con filtro por sucursal; detalle con
+  cuenta de EasiAcc opcional, color, servicios con precio y duración especiales, sucursales, horario semanal por
+  sucursal, ausencias y disponibilidad de los próximos 14 días calculada por el servidor. Enlaces en el menú de Agenda
+  y en su inicio. `AgendaCatalogService` (`services/agenda-catalog.service.ts`) con los errores en español.
+- `tests/agenda-catalog.test.mjs` (6 pruebas).
+
+### Cambiado
+- `tests/suite.test.mjs`: el inicio de Agenda ya puede enlazar a servicios y profesionales; sigue prohibido enlazar a
+  citas o calendario, que aún no existen.
 
 ## [1.7.0] — 2026-12-03
 

@@ -58,6 +58,14 @@
       <lucide-icon [img]="icons.items" [size]="18" />
       <span>Recursos</span>
     </a>
+    <a routerLink="/agenda/services" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.catalog" [size]="18" />
+      <span>Servicios</span>
+    </a>
+    <a routerLink="/agenda/professionals" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.clients" [size]="18" />
+      <span>Profesionales</span>
+    </a>
     <a routerLink="/agenda/settings/terminology" routerLinkActive="active" (click)="closeMobile()">
       <lucide-icon [img]="icons.settings" [size]="18" />
       <span>Terminología</span>
