@@ -52,6 +52,9 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   presenta como «Próximamente · En desarrollo»: sin precio, sin fecha y sin registro propio (D-09 y D-12 pendientes);
   el botón solo abre un correo a contacto. Pregunta frecuente «¿Qué es EasiAcc Agenda?» y la sección de planes se
   titula «Planes de EasiAcc Events». `tests/landing-agenda.test.mjs` (3 pruebas).
+- Encabezado de la landing (AGENDA-LANDING-02): la marca muestra «easiacc» con la frase «Una plataforma. Infinitas
+  posibilidades.» en lugar de la línea de producto «EVENTS» (nueva entrada `tagline` de `app-brand-logo`; el resto de
+  pantallas no cambia).
 
 ### Cambiado
 - `tests/suite.test.mjs`: el inicio de Agenda ya puede enlazar a servicios y profesionales; sigue prohibido enlazar a

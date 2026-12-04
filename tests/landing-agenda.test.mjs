@@ -35,3 +35,9 @@ test('planned features are separated from those already in preview', () => {
   }
   assert.match(html, /Planes de EasiAcc Events/);
 });
+
+test('landing header shows the platform brand with its tagline, not the Events product line', () => {
+  const header = html.slice(0, html.indexOf('</header>'));
+  assert.match(header, /<app-brand-logo \[size\]="36" \[tagline\]="brand\.secondaryTagline" \/>/);
+  assert.doesNotMatch(header, /showProduct/);
+});
