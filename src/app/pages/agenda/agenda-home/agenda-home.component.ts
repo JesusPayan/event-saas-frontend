@@ -29,13 +29,22 @@ import { AuthService } from '../../../services/auth.service';
           <a routerLink="/agenda/settings/terminology" class="ml-1 font-semibold text-blue-700 underline">Configurar</a>
         }
       </li>
+      <li>
+        <span class="font-medium">Sucursales y horarios:</span> dirección, zona horaria, horario semanal con descansos y días
+        especiales (festivos, vacaciones u horario distinto).
+        <a routerLink="/agenda/branches" class="ml-1 font-semibold text-blue-700 underline">Ver sucursales</a>
+      </li>
+      <li>
+        <span class="font-medium">Recursos:</span> cabinas, sillas, salas o equipos de cada sucursal, con su capacidad.
+        <a routerLink="/agenda/resources" class="ml-1 font-semibold text-blue-700 underline">Ver recursos</a>
+      </li>
     </ul>
   </div>
 
   <div class="card space-y-2">
     <h2 class="text-lg font-semibold text-slate-900">Próximamente</h2>
-    <p class="text-sm text-slate-600">Sucursales y horarios, servicios, profesionales, calendario, reservaciones en línea y cobro de anticipos.
-      Te avisaremos cuando cada módulo esté listo; nada de esto está activo todavía.</p>
+    <p class="text-sm text-slate-600">Servicios, profesionales, calendario, reservaciones en línea y cobro de anticipos.
+      Te avisaremos cuando cada módulo esté listo; todavía no se pueden agendar citas.</p>
   </div>
 
   <p class="text-sm text-slate-500">¿Necesitas volver a tus eventos? Usa el selector de aplicaciones arriba a la derecha o

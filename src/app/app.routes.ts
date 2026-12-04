@@ -231,6 +231,29 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/agenda/agenda-home/agenda-home.component').then(m => m.AgendaHomeComponent),
         canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
       },
+      // AGENDA-CORE-02: sucursales, horarios y recursos
+      {
+        path: 'agenda/branches',
+        loadComponent: () => import('./pages/agenda/branches/agenda-branches.component').then(m => m.AgendaBranchesComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/branches/new',
+        loadComponent: () => import('./pages/agenda/branches/agenda-branch-detail.component')
+          .then(m => m.AgendaBranchDetailComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.branches.manage')]
+      },
+      {
+        path: 'agenda/branches/:id',
+        loadComponent: () => import('./pages/agenda/branches/agenda-branch-detail.component')
+          .then(m => m.AgendaBranchDetailComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/resources',
+        loadComponent: () => import('./pages/agenda/resources/agenda-resources.component').then(m => m.AgendaResourcesComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
       {
         path: 'agenda/settings/terminology',
         loadComponent: () => import('./pages/agenda/agenda-terminology/agenda-terminology.component')
