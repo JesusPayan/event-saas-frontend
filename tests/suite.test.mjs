@@ -68,8 +68,9 @@ test('portal separates access, other apps and coming soon without selling unrele
 });
 
 test('agenda pages do not simulate unreleased functionality', () => {
-  // AGENDA-BOOKING-02: las citas ya existen; el calendario (S6) y las reservaciones en línea aún no.
-  assert.doesNotMatch(home, /routerLink="\/agenda\/(calendar|bookings)/);
+  // AGENDA-CALENDAR-01: citas y calendario ya existen; las reservaciones en línea aún no.
+  assert.match(home, /routerLink="\/agenda\/calendar"/);
+  assert.doesNotMatch(home, /routerLink="\/agenda\/bookings/);
   assert.match(home, /Próximamente/);
   assert.match(terminology, /agenda\.settings\.manage/);
   assert.match(terminology, /delegatedAccess\(\)/);

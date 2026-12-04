@@ -56,11 +56,23 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   posibilidades.» en lugar de la línea de producto «EVENTS» (nueva entrada `tagline` de `app-brand-logo`; el resto de
   pantallas no cambia).
 
+- **Calendario de EasiAcc Agenda** (AGENDA-CALENDAR-01, Sprint 6; requiere el backend con AGENDA-CALENDAR-01):
+  «Calendario» (`/agenda/calendar`, en el menú y en el inicio de Agenda) con vistas día, semana (todos o un
+  profesional) y mes, columnas por profesional o por recurso, horario de la sucursal sombreado y horas en la zona de la
+  sucursal. Arrastrar una cita la reprograma con la reprogramación del servidor (alineada al intervalo de la agenda,
+  con confirmación; permiso `agenda.reschedule`). «Bloquear horario» (o clic en un espacio vacío) para un profesional
+  o recurso y clic en un bloqueo para quitarlo (`agenda.update`); «Walk-in» registra a un cliente sin cita que empieza
+  ahora (cliente opcional, `Idempotency-Key`, `agenda.create`). `AgendaCalendarService`
+  (`services/agenda-calendar.service.ts`). `tests/agenda-calendar.test.mjs` (6 pruebas).
+
 ### Cambiado
 - `tests/suite.test.mjs`: el inicio de Agenda ya puede enlazar a servicios y profesionales; sigue prohibido enlazar a
   citas o calendario, que aún no existen.
 - AGENDA-BOOKING-02: el inicio de Agenda y «Disponibilidad» ya no dicen que no se pueden agendar citas; las pruebas
   (`suite`, `agenda-catalog`, `agenda-availability`) siguen prohibiendo enlazar al calendario, que llega en S6.
+- AGENDA-CALENDAR-01: el inicio de Agenda y el menú enlazan al calendario (las pruebas `suite` y
+  `agenda-appointments` ya lo exigen; reservaciones en línea sigue prohibido) y la landing marca «Calendario visual»
+  como disponible en la vista previa.
 
 ## [1.7.0] — 2026-12-03
 

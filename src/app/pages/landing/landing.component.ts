@@ -50,7 +50,7 @@ export class LandingComponent {
     { title: 'Servicios y profesionales', text: 'Duración, preparación y limpieza, precio, anticipo, variantes, horarios por sucursal y ausencias.', ready: true },
     { title: 'Sucursales y recursos', text: 'Horario semanal, días especiales, zona horaria propia y sillas, cabinas o salas con su capacidad.', ready: true },
     { title: 'Apartados y estados', text: 'Aparta un horario por tiempo limitado, confirma, registra llegada, cancela con motivo o reprograma, con historial.', ready: true },
-    { title: 'Calendario visual', text: 'Vista por día y por profesional.', ready: false },
+    { title: 'Calendario visual', text: 'Día, semana y mes por profesional o recurso; arrastra citas, bloquea horarios y registra clientes sin cita.', ready: true },
     { title: 'Reservaciones en línea', text: 'Página para que tus clientes reserven solos.', ready: false },
     { title: 'Avisos a tus clientes', text: 'Confirmaciones y recordatorios de cita.', ready: false },
     { title: 'Cobro de anticipos', text: 'Anticipo en línea al reservar.', ready: false },

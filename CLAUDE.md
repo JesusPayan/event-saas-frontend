@@ -64,6 +64,9 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
   `pages/agenda/booking-settings`; el frontend solo muestra los horarios que devuelve el motor del servidor.
   Citas (AGENDA-BOOKING-02): `AgendaAppointmentsService`, `pages/agenda/appointments`; se agenda desde un horario de
   Disponibilidad con `Idempotency-Key`; las acciones del detalle salen de `allowed_transitions`/`can_reschedule`.
+  Calendario (AGENDA-CALENDAR-01): `AgendaCalendarService` (con `zonedParts`/`zonedToUtcIso` para la zona de la
+  sucursal) y `pages/agenda/calendar`; arrastrar llama a `reschedule` y el servidor revalida; bloqueos y walk-ins
+  también los valida el servidor.
 - Las plantillas de Angular no aceptan funciones flecha en bindings: usa métodos del componente.
 - Textos de interfaz en español de México.
 
@@ -71,7 +74,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 99 pruebas (con AGENDA-LANDING-02)
+npm test               # 105 pruebas (con AGENDA-CALENDAR-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de

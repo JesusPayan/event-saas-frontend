@@ -27,10 +27,10 @@ test('Agenda is presented as in development: no price, no date, no sign-up', () 
 });
 
 test('planned features are separated from those already in preview', () => {
-  for (const t of ['Calendario visual', 'Reservaciones en línea', 'Avisos a tus clientes', 'Cobro de anticipos']) {
+  for (const t of ['Reservaciones en línea', 'Avisos a tus clientes', 'Cobro de anticipos']) {
     assert.match(ts, new RegExp(`title: '${t}'[^}]*ready: false`), t);
   }
-  for (const t of ['Citas sin empalmes', 'Apartados y estados']) {
+  for (const t of ['Citas sin empalmes', 'Apartados y estados', 'Calendario visual']) {
     assert.match(ts, new RegExp(`title: '${t}'[^}]*ready: true`), t);
   }
   assert.match(html, /Planes de EasiAcc Events/);
