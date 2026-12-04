@@ -15,6 +15,13 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   todavía) y «Terminología» (`/agenda/settings/terminology`) para renombrar profesional, servicio, cita, cliente,
   sucursal y recurso, con sugerencias por giro. El menú lateral cambia según la app actual (`core/suite.ts`).
 - `tests/suite.test.mjs` (7 pruebas).
+- **Sucursales, horarios y recursos de EasiAcc Agenda** (AGENDA-CORE-02, Sprint 2; requiere el backend con
+  AGENDA-CORE-02): «Sucursales» (`/agenda/branches`, alta en `/agenda/branches/new`) y detalle con datos generales, zona
+  horaria, horario semanal con descansos («Copiar lunes a martes–viernes»), días especiales (cerrado u horario
+  especial) y «Próximos 14 días» calculado por el servidor; «Recursos» (`/agenda/resources`) por sucursal con tipo y
+  capacidad, filtro y desactivar/reactivar. Los títulos usan la terminología de la empresa. Servicio
+  `AgendaBranchesService` (`services/agenda-branches.service.ts`) con todos los errores del servidor en español.
+- `tests/agenda-branches.test.mjs` (6 pruebas).
 
 ## [1.7.0] — 2026-12-03
 
