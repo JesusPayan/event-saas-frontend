@@ -3,6 +3,19 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
+## [Unreleased]
+
+### Agregado
+- **EasiAcc Suite y base de EasiAcc Agenda** (AGENDA-CORE-01, Sprint 1; requiere el backend con AGENDA-CORE-01):
+  selector de aplicaciones en el encabezado (`app-app-switcher`) y página «Mis aplicaciones» (`/suite`, también en el
+  menú de usuario) con las apps con acceso, las que no tiene contratadas y las «próximamente» (no contratables).
+  `SuiteService` (`services/suite.service.ts`) y guarda `appGuard(code)`: el servidor decide el acceso y, si lo niega,
+  se regresa a `/suite` con el motivo. EasiAcc Agenda solo aparece cuando la plataforma enciende `suite.agenda` y la
+  empresa tiene una suscripción de Agenda; incluye una página de inicio en vista previa (sin funciones operativas
+  todavía) y «Terminología» (`/agenda/settings/terminology`) para renombrar profesional, servicio, cita, cliente,
+  sucursal y recurso, con sugerencias por giro. El menú lateral cambia según la app actual (`core/suite.ts`).
+- `tests/suite.test.mjs` (7 pruebas).
+
 ## [1.7.0] — 2026-12-03
 
 Sprint S5 del roadmap competitivo. Requiere el backend v1.7.0. Los cobros en línea (PAY-01) solo se muestran cuando la

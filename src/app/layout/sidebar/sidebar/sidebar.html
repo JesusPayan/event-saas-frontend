@@ -42,6 +42,21 @@
     </a>
     }
 
+    <!-- AGENDA-CORE-01: menú de EasiAcc Agenda (vista previa) -->
+    @if (currentApp() === 'agenda') {
+    @if (auth.hasPermission('agenda.read')) {
+    <div class="menu-heading">EasiAcc Agenda</div>
+    <a routerLink="/agenda" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobile()">
+      <lucide-icon [img]="icons.agenda" [size]="18" />
+      <span>Inicio</span>
+    </a>
+    <a routerLink="/agenda/settings/terminology" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.settings" [size]="18" />
+      <span>Terminología</span>
+    </a>
+    }
+    } @else {
+
     <!-- Operación -->
     @if (hasTenant() && !providerOnly()) {
     <div class="menu-heading">Operación</div>
@@ -186,6 +201,9 @@
       <span>Ingresos y egresos</span>
     </a>
     }
+
+    }
+    <!-- /AGENDA-CORE-01: fin del menú de EasiAcc Events -->
 
     <!-- Administración (plegable) -->
     @if (showAdmin()) {
