@@ -285,6 +285,16 @@ export const routes: Routes = [
         canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
       },
       {
+        path: 'agenda/availability',
+        loadComponent: () => import('./pages/agenda/availability/agenda-availability.component').then(m => m.AgendaAvailabilityComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/settings/booking',
+        loadComponent: () => import('./pages/agenda/booking-settings/agenda-booking-settings.component').then(m => m.AgendaBookingSettingsComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
         path: 'agenda/settings/terminology',
         loadComponent: () => import('./pages/agenda/agenda-terminology/agenda-terminology.component')
           .then(m => m.AgendaTerminologyComponent),

@@ -30,6 +30,13 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   sucursal, ausencias y disponibilidad de los próximos 14 días calculada por el servidor. Enlaces en el menú de Agenda
   y en su inicio. `AgendaCatalogService` (`services/agenda-catalog.service.ts`) con los errores en español.
 - `tests/agenda-catalog.test.mjs` (6 pruebas).
+- **Disponibilidad y reglas de reserva de EasiAcc Agenda** (AGENDA-BOOKING-01, Sprint 4; requiere el backend con
+  AGENDA-BOOKING-01): «Disponibilidad» (`/agenda/availability`) consulta los horarios libres por sucursal, servicio,
+  variante y profesional (o cualquiera) de 1 a 14 días; muestra quién atiende cada horario con precio y anticipo
+  calculados por el servidor y, si un día no tiene horarios, el motivo. Opción para consultar sin las reglas de
+  reserva. «Reglas de reserva» (`/agenda/settings/booking`): intervalo, anticipación mínima y días máximos.
+  `AgendaAvailabilityService` (`services/agenda-availability.service.ts`). Solo consulta: aún no se agendan citas.
+- `tests/agenda-availability.test.mjs` (5 pruebas).
 
 ### Cambiado
 - `tests/suite.test.mjs`: el inicio de Agenda ya puede enlazar a servicios y profesionales; sigue prohibido enlazar a

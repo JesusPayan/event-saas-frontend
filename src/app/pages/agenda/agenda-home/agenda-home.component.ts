@@ -48,6 +48,11 @@ import { AuthService } from '../../../services/auth.service';
         (vacaciones, incapacidad, capacitación).
         <a routerLink="/agenda/professionals" class="ml-1 font-semibold text-blue-700 underline">Ver profesionales</a>
       </li>
+      <li>
+        <span class="font-medium">Disponibilidad:</span> consulta los horarios libres por servicio, considerando horarios,
+        ausencias, recursos y tus reglas de reserva.
+        <a routerLink="/agenda/availability" class="ml-1 font-semibold text-blue-700 underline">Consultar</a>
+      </li>
     </ul>
   </div>
 
