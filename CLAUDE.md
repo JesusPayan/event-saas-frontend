@@ -56,6 +56,14 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 - **EasiAcc Suite (AGENDA-CORE-01)**: `SuiteService`, `appGuard(code)` (el servidor decide), `/suite` y selector de
   apps en el encabezado; rutas de Agenda bajo `/agenda` con `appGuard('agenda')` + `permissionGuard('agenda.*')`; el
   sidebar cambia de menú con `appForUrl` (`core/suite.ts`). Plan en `docs/agenda/` del backend.
+  Sucursales, horarios y recursos (AGENDA-CORE-02): `AgendaBranchesService`, `pages/agenda/branches` y
+  `pages/agenda/resources`; las horas se capturan en hora local de la sucursal (formato 24 h al servidor).
+  Servicios y profesionales (AGENDA-CATALOG-01): `AgendaCatalogService`, `pages/agenda/services` y
+  `pages/agenda/professionals`; anticipos y disponibilidad los calcula el servidor (nunca en el frontend).
+  Disponibilidad (AGENDA-BOOKING-01): `AgendaAvailabilityService`, `pages/agenda/availability` y
+  `pages/agenda/booking-settings`; el frontend solo muestra los horarios que devuelve el motor del servidor.
+  Citas (AGENDA-BOOKING-02): `AgendaAppointmentsService`, `pages/agenda/appointments`; se agenda desde un horario de
+  Disponibilidad con `Idempotency-Key`; las acciones del detalle salen de `allowed_transitions`/`can_reschedule`.
 - Las plantillas de Angular no aceptan funciones flecha en bindings: usa métodos del componente.
 - Textos de interfaz en español de México.
 
@@ -63,7 +71,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 72 pruebas (con AGENDA-CORE-01)
+npm test               # 98 pruebas (con AGENDA-LANDING-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de

@@ -37,6 +37,25 @@ export class LandingComponent {
   readonly contactHref = computed(() => this.brand.contactEmail
     ? `mailto:${this.brand.contactEmail}?subject=${encodeURIComponent('Quiero una demostración de EasiAcc Events')}` : '');
 
+  /** AGENDA-LANDING-01: aviso por correo; no hay lista de espera ni registro de Agenda todavía. */
+  readonly agendaContactHref = computed(() => this.brand.contactEmail
+    ? `mailto:${this.brand.contactEmail}?subject=${encodeURIComponent('Quiero saber cuándo estará lista EasiAcc Agenda')}` : '');
+
+  /**
+   * EasiAcc Agenda está en vista previa: aún no se vende ni tiene precio ni fecha de lanzamiento (decisiones D-09 y
+   * D-12 pendientes). `ready` = ya construido en la vista previa; `planned` = en el plan, sin fecha.
+   */
+  readonly agendaFeatures = [
+    { title: 'Citas sin empalmes', text: 'Cada reserva se comprueba contra el horario del profesional, sus otras citas y los recursos que ocupa.', ready: true },
+    { title: 'Servicios y profesionales', text: 'Duración, preparación y limpieza, precio, anticipo, variantes, horarios por sucursal y ausencias.', ready: true },
+    { title: 'Sucursales y recursos', text: 'Horario semanal, días especiales, zona horaria propia y sillas, cabinas o salas con su capacidad.', ready: true },
+    { title: 'Apartados y estados', text: 'Aparta un horario por tiempo limitado, confirma, registra llegada, cancela con motivo o reprograma, con historial.', ready: true },
+    { title: 'Calendario visual', text: 'Vista por día y por profesional.', ready: false },
+    { title: 'Reservaciones en línea', text: 'Página para que tus clientes reserven solos.', ready: false },
+    { title: 'Avisos a tus clientes', text: 'Confirmaciones y recordatorios de cita.', ready: false },
+    { title: 'Cobro de anticipos', text: 'Anticipo en línea al reservar.', ready: false },
+  ];
+
   readonly benefits = [
     { title: 'Todo en un solo lugar', text: 'Clientes, eventos, inventario, cotizaciones, contratos y pagos conectados entre sí. Sin hojas de cálculo sueltas.' },
     { title: 'Cotiza y cierra más rápido', text: 'Genera cotizaciones en PDF y conviértelas en contratos que tu cliente firma en línea desde su celular.' },
@@ -70,6 +89,7 @@ export class LandingComponent {
     { q: '¿Puedo invitar a mi equipo?', a: 'Sí. Invitas por correo y eliges el rol de cada persona. El número de usuarios depende de tu plan.' },
     { q: '¿Mi información está separada de la de otras empresas?', a: 'Sí. Cada empresa solo puede ver y modificar sus propios datos.' },
     { q: '¿Emite facturas (CFDI)?', a: 'No. EasiAcc Events emite comprobantes de pago en PDF que no son comprobantes fiscales. La facturación electrónica se realiza por separado.' },
+    { q: '¿Qué es EasiAcc Agenda?', a: 'Una nueva aplicación de EasiAcc para negocios que trabajan con citas (barberías, estéticas, consultorios, spas y similares). Está en desarrollo: todavía no se puede contratar y no tiene precio ni fecha de lanzamiento. Usará la misma cuenta de EasiAcc que Events.' },
     { q: '¿Funciona en celular?', a: 'Sí. Funciona desde el navegador en computadora, tableta y celular, sin instalar nada.' },
   ];
 

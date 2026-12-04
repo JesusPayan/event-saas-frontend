@@ -15,6 +15,49 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   todavía) y «Terminología» (`/agenda/settings/terminology`) para renombrar profesional, servicio, cita, cliente,
   sucursal y recurso, con sugerencias por giro. El menú lateral cambia según la app actual (`core/suite.ts`).
 - `tests/suite.test.mjs` (7 pruebas).
+- **Sucursales, horarios y recursos de EasiAcc Agenda** (AGENDA-CORE-02, Sprint 2; requiere el backend con
+  AGENDA-CORE-02): «Sucursales» (`/agenda/branches`, alta en `/agenda/branches/new`) y detalle con datos generales, zona
+  horaria, horario semanal con descansos («Copiar lunes a martes–viernes»), días especiales (cerrado u horario
+  especial) y «Próximos 14 días» calculado por el servidor; «Recursos» (`/agenda/resources`) por sucursal con tipo y
+  capacidad, filtro y desactivar/reactivar. Los títulos usan la terminología de la empresa. Servicio
+  `AgendaBranchesService` (`services/agenda-branches.service.ts`) con todos los errores del servidor en español.
+- `tests/agenda-branches.test.mjs` (6 pruebas).
+- **Servicios y profesionales de EasiAcc Agenda** (AGENDA-CATALOG-01, Sprint 3; requiere el backend con
+  AGENDA-CATALOG-01): «Servicios» (`/agenda/services`) con filtro por categoría y administración de categorías; detalle
+  con duración, preparación y limpieza, precio y moneda, anticipo (el importe lo calcula el servidor), variantes,
+  sucursales y recursos requeridos. «Profesionales» (`/agenda/professionals`) con filtro por sucursal; detalle con
+  cuenta de EasiAcc opcional, color, servicios con precio y duración especiales, sucursales, horario semanal por
+  sucursal, ausencias y disponibilidad de los próximos 14 días calculada por el servidor. Enlaces en el menú de Agenda
+  y en su inicio. `AgendaCatalogService` (`services/agenda-catalog.service.ts`) con los errores en español.
+- `tests/agenda-catalog.test.mjs` (6 pruebas).
+- **Disponibilidad y reglas de reserva de EasiAcc Agenda** (AGENDA-BOOKING-01, Sprint 4; requiere el backend con
+  AGENDA-BOOKING-01): «Disponibilidad» (`/agenda/availability`) consulta los horarios libres por sucursal, servicio,
+  variante y profesional (o cualquiera) de 1 a 14 días; muestra quién atiende cada horario con precio y anticipo
+  calculados por el servidor y, si un día no tiene horarios, el motivo. Opción para consultar sin las reglas de
+  reserva. «Reglas de reserva» (`/agenda/settings/booking`): intervalo, anticipación mínima y días máximos.
+  `AgendaAvailabilityService` (`services/agenda-availability.service.ts`). Solo consulta: aún no se agendan citas.
+- `tests/agenda-availability.test.mjs` (5 pruebas).
+- **Citas de EasiAcc Agenda** (AGENDA-BOOKING-02, Sprint 5; requiere el backend con AGENDA-BOOKING-02): «Agendar»
+  junto a cada profesional en «Disponibilidad» abre el formulario de reserva (`/agenda/appointments/new`) con el resumen
+  calculado por el servidor, cliente existente (búsqueda, permiso `agenda.customers.read`) o nuevo, estado inicial
+  (confirmada, por confirmar o apartada con minutos de apartado) y notas; envía `Idempotency-Key`. «Citas»
+  (`/agenda/appointments`) lista por rango, sucursal, profesional y estado; el detalle (`/agenda/appointments/:id`)
+  muestra precio fijado, recursos, apartado e historial, con las acciones que permite el servidor (confirmar,
+  registrar llegada, iniciar, completar, no se presentó), cancelación con motivo y reprogramación eligiendo un horario
+  del motor de disponibilidad. `AgendaAppointmentsService` (`services/agenda-appointments.service.ts`).
+- `tests/agenda-appointments.test.mjs` (6 pruebas).
+- **EasiAcc Agenda en la landing** (AGENDA-LANDING-01): sección «EasiAcc Agenda» (`#agenda`) con enlace en el menú y en
+  el encabezado, que separa lo que ya está en vista previa (citas sin empalmes, servicios y profesionales, sucursales y
+  recursos, apartados y estados) de lo planeado (calendario, reservaciones en línea, avisos, cobro de anticipos). Se
+  presenta como «Próximamente · En desarrollo»: sin precio, sin fecha y sin registro propio (D-09 y D-12 pendientes);
+  el botón solo abre un correo a contacto. Pregunta frecuente «¿Qué es EasiAcc Agenda?» y la sección de planes se
+  titula «Planes de EasiAcc Events». `tests/landing-agenda.test.mjs` (3 pruebas).
+
+### Cambiado
+- `tests/suite.test.mjs`: el inicio de Agenda ya puede enlazar a servicios y profesionales; sigue prohibido enlazar a
+  citas o calendario, que aún no existen.
+- AGENDA-BOOKING-02: el inicio de Agenda y «Disponibilidad» ya no dicen que no se pueden agendar citas; las pruebas
+  (`suite`, `agenda-catalog`, `agenda-availability`) siguen prohibiendo enlazar al calendario, que llega en S6.
 
 ## [1.7.0] — 2026-12-03
 

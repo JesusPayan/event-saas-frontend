@@ -29,13 +29,42 @@ import { AuthService } from '../../../services/auth.service';
           <a routerLink="/agenda/settings/terminology" class="ml-1 font-semibold text-blue-700 underline">Configurar</a>
         }
       </li>
+      <li>
+        <span class="font-medium">Sucursales y horarios:</span> dirección, zona horaria, horario semanal con descansos y días
+        especiales (festivos, vacaciones u horario distinto).
+        <a routerLink="/agenda/branches" class="ml-1 font-semibold text-blue-700 underline">Ver sucursales</a>
+      </li>
+      <li>
+        <span class="font-medium">Recursos:</span> cabinas, sillas, salas o equipos de cada sucursal, con su capacidad.
+        <a routerLink="/agenda/resources" class="ml-1 font-semibold text-blue-700 underline">Ver recursos</a>
+      </li>
+      <li>
+        <span class="font-medium">Servicios:</span> duración, tiempos de preparación y limpieza, precio, anticipo, variantes,
+        sucursales donde se ofrecen y recursos que ocupan.
+        <a routerLink="/agenda/services" class="ml-1 font-semibold text-blue-700 underline">Ver servicios</a>
+      </li>
+      <li>
+        <span class="font-medium">Profesionales:</span> servicios que realizan, sucursales, horario semanal y ausencias
+        (vacaciones, incapacidad, capacitación).
+        <a routerLink="/agenda/professionals" class="ml-1 font-semibold text-blue-700 underline">Ver profesionales</a>
+      </li>
+      <li>
+        <span class="font-medium">Disponibilidad:</span> consulta los horarios libres por servicio, considerando horarios,
+        ausencias, recursos y tus reglas de reserva.
+        <a routerLink="/agenda/availability" class="ml-1 font-semibold text-blue-700 underline">Consultar</a>
+      </li>
+      <li>
+        <span class="font-medium">Citas:</span> agenda desde la disponibilidad con cliente nuevo o existente, aparta con
+        tiempo límite, confirma, registra llegada, cancela con motivo o reprograma; cada cambio queda en el historial.
+        <a routerLink="/agenda/appointments" class="ml-1 font-semibold text-blue-700 underline">Ver citas</a>
+      </li>
     </ul>
   </div>
 
   <div class="card space-y-2">
     <h2 class="text-lg font-semibold text-slate-900">Próximamente</h2>
-    <p class="text-sm text-slate-600">Sucursales y horarios, servicios, profesionales, calendario, reservaciones en línea y cobro de anticipos.
-      Te avisaremos cuando cada módulo esté listo; nada de esto está activo todavía.</p>
+    <p class="text-sm text-slate-600">Calendario visual, avisos al cliente, reservaciones en línea y cobro de anticipos.
+      Te avisaremos cuando cada módulo esté listo.</p>
   </div>
 
   <p class="text-sm text-slate-500">¿Necesitas volver a tus eventos? Usa el selector de aplicaciones arriba a la derecha o

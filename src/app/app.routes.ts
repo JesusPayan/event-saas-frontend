@@ -231,6 +231,84 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/agenda/agenda-home/agenda-home.component').then(m => m.AgendaHomeComponent),
         canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
       },
+      // AGENDA-CORE-02: sucursales, horarios y recursos
+      {
+        path: 'agenda/branches',
+        loadComponent: () => import('./pages/agenda/branches/agenda-branches.component').then(m => m.AgendaBranchesComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/branches/new',
+        loadComponent: () => import('./pages/agenda/branches/agenda-branch-detail.component')
+          .then(m => m.AgendaBranchDetailComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.branches.manage')]
+      },
+      {
+        path: 'agenda/branches/:id',
+        loadComponent: () => import('./pages/agenda/branches/agenda-branch-detail.component')
+          .then(m => m.AgendaBranchDetailComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/resources',
+        loadComponent: () => import('./pages/agenda/resources/agenda-resources.component').then(m => m.AgendaResourcesComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/services',
+        loadComponent: () => import('./pages/agenda/services/agenda-services.component').then(m => m.AgendaServicesComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/services/new',
+        loadComponent: () => import('./pages/agenda/services/agenda-service-detail.component').then(m => m.AgendaServiceDetailComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.services.manage')]
+      },
+      {
+        path: 'agenda/services/:id',
+        loadComponent: () => import('./pages/agenda/services/agenda-service-detail.component').then(m => m.AgendaServiceDetailComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/professionals',
+        loadComponent: () => import('./pages/agenda/professionals/agenda-professionals.component').then(m => m.AgendaProfessionalsComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/professionals/new',
+        loadComponent: () => import('./pages/agenda/professionals/agenda-professional-detail.component').then(m => m.AgendaProfessionalDetailComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.professionals.manage')]
+      },
+      {
+        path: 'agenda/professionals/:id',
+        loadComponent: () => import('./pages/agenda/professionals/agenda-professional-detail.component').then(m => m.AgendaProfessionalDetailComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/availability',
+        loadComponent: () => import('./pages/agenda/availability/agenda-availability.component').then(m => m.AgendaAvailabilityComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/appointments',
+        loadComponent: () => import('./pages/agenda/appointments/agenda-appointments.component').then(m => m.AgendaAppointmentsComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/appointments/new',
+        loadComponent: () => import('./pages/agenda/appointments/agenda-appointment-new.component').then(m => m.AgendaAppointmentNewComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.create')]
+      },
+      {
+        path: 'agenda/appointments/:id',
+        loadComponent: () => import('./pages/agenda/appointments/agenda-appointment-detail.component').then(m => m.AgendaAppointmentDetailComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/settings/booking',
+        loadComponent: () => import('./pages/agenda/booking-settings/agenda-booking-settings.component').then(m => m.AgendaBookingSettingsComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
       {
         path: 'agenda/settings/terminology',
         loadComponent: () => import('./pages/agenda/agenda-terminology/agenda-terminology.component')
