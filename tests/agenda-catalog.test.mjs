@@ -70,10 +70,9 @@ test('professional detail covers schedule, time off and server-computed hours', 
   assert.match(proDetail, /confirm\(/);
 });
 
-test('sidebar and home link services and professionals without promising bookings', () => {
+test('sidebar and home link services and professionals', () => {
   assert.match(sidebar, /routerLink="\/agenda\/services"/);
   assert.match(sidebar, /routerLink="\/agenda\/professionals"/);
   assert.match(home, /\/agenda\/services/);
   assert.match(home, /\/agenda\/professionals/);
-  assert.match(home, /todavía no se pueden agendar citas/);
 });

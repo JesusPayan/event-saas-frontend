@@ -43,9 +43,10 @@ test('service queries the server engine and never sends tenant_id', () => {
   }
 });
 
-test('availability page only queries: it does not book or compute slots', () => {
-  assert.match(page, /todavía no se pueden agendar citas/);
+test('availability page does not book or compute slots itself; it links to the booking form', () => {
   assert.doesNotMatch(page, /\.post\(|\.put\(|createAppointment|book\(/);
+  assert.match(page, /\/agenda\/appointments\/new/);
+  assert.ok(page.includes("hasPermission('agenda.create') && !this.auth.delegatedAccess()"));
   assert.match(page, /this\.api\.availability\(/);
 });
 
@@ -54,9 +55,8 @@ test('booking settings edit requires agenda.settings.manage without delegated ac
   assert.match(settings, /saveBookingSettings/);
 });
 
-test('sidebar and home link availability; booking is still not promised', () => {
+test('sidebar and home link availability', () => {
   assert.match(sidebar, /routerLink="\/agenda\/availability"/);
   assert.match(sidebar, /routerLink="\/agenda\/settings\/booking"/);
   assert.match(home, /\/agenda\/availability/);
-  assert.match(home, /todavía no se pueden agendar citas/);
 });

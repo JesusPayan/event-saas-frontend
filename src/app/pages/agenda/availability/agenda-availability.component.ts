@@ -13,7 +13,10 @@ import {
   availabilityErrorMessage,
 } from '../../../services/agenda-availability.service';
 
-/** AGENDA-BOOKING-01: consulta de espacios libres. Solo muestra lo que calcula el servidor; aún no agenda citas. */
+/**
+ * AGENDA-BOOKING-01: consulta de espacios libres. Solo muestra lo que calcula el servidor.
+ * AGENDA-BOOKING-02: «Agendar» lleva al formulario de reserva con el horario elegido (la reserva la valida el servidor).
+ */
 @Component({
   selector: 'app-agenda-availability',
   standalone: true,
@@ -25,9 +28,10 @@ import {
     <p class="page-subtitle">Espacios libres por servicio, considerando horarios, ausencias, citas, apartados y recursos.</p>
   </header>
 
-  <div role="note" class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-    Solo consulta: todavía no se pueden agendar citas desde aquí.
-  </div>
+  @if (canBook()) {
+    <p class="text-sm text-slate-600">Elige un horario y pulsa «Agendar» junto al profesional. El servidor vuelve a
+      comprobar el horario al reservar.</p>
+  }
 
   @if (error()) { <div role="alert" class="alert-error">{{ error() }}</div> }
 
@@ -121,7 +125,11 @@ import {
                     </span>
                     <span class="text-slate-600">{{ money(p.price, r.currency) }}
                       @if (p.deposit_amount !== '0.00') { · anticipo {{ money(p.deposit_amount, r.currency) }} }
-                      @if (p.spots_left > 1) { · {{ p.spots_left }} lugares }</span>
+                      @if (p.spots_left > 1) { · {{ p.spots_left }} lugares }
+                      @if (canBook()) {
+                        <a class="btn-primary ml-2 px-3 py-1 text-xs" [routerLink]="['/agenda/appointments/new']"
+                          [queryParams]="bookParams(r, s, p.id)">Agendar</a>
+                      }</span>
                   </li>
                 }
               </ul>
@@ -150,6 +158,7 @@ export class AgendaAvailabilityComponent implements OnInit {
   readonly selected = signal<string | null>(null);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly canBook = () => this.auth.hasPermission('agenda.create') && !this.auth.delegatedAccess();
 
   branchId: number | null = null;
   serviceId: number | null = null;
@@ -198,6 +207,14 @@ export class AgendaAvailabilityComponent implements OnInit {
       next: r => this.result.set(r),
       error: e => { this.result.set(null); this.error.set(availabilityErrorMessage(e)); },
     });
+  }
+
+  bookParams(r: Availability, s: AvailabilitySlot, professionalId: number): Record<string, string | number> {
+    const params: Record<string, string | number> = {
+      branch_id: r.branch_id, service_id: r.service_id, professional_id: professionalId, start_at: s.start_at,
+    };
+    if (r.variant_id) params['variant_id'] = r.variant_id;
+    return params;
   }
 
   select(s: AvailabilitySlot): void { this.selected.set(this.selected() === s.start_at ? null : s.start_at); }
