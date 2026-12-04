@@ -46,6 +46,12 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   registrar llegada, iniciar, completar, no se presentó), cancelación con motivo y reprogramación eligiendo un horario
   del motor de disponibilidad. `AgendaAppointmentsService` (`services/agenda-appointments.service.ts`).
 - `tests/agenda-appointments.test.mjs` (6 pruebas).
+- **EasiAcc Agenda en la landing** (AGENDA-LANDING-01): sección «EasiAcc Agenda» (`#agenda`) con enlace en el menú y en
+  el encabezado, que separa lo que ya está en vista previa (citas sin empalmes, servicios y profesionales, sucursales y
+  recursos, apartados y estados) de lo planeado (calendario, reservaciones en línea, avisos, cobro de anticipos). Se
+  presenta como «Próximamente · En desarrollo»: sin precio, sin fecha y sin registro propio (D-09 y D-12 pendientes);
+  el botón solo abre un correo a contacto. Pregunta frecuente «¿Qué es EasiAcc Agenda?» y la sección de planes se
+  titula «Planes de EasiAcc Events». `tests/landing-agenda.test.mjs` (3 pruebas).
 
 ### Cambiado
 - `tests/suite.test.mjs`: el inicio de Agenda ya puede enlazar a servicios y profesionales; sigue prohibido enlazar a

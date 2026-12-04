@@ -7,6 +7,7 @@
       </a>
       <div class="hidden items-center gap-6 text-sm font-medium md:flex">
         <a href="#funciones" class="!text-gray-700 hover:!text-blue-700">Funciones</a>
+        <a href="#agenda" class="!text-gray-700 hover:!text-blue-700">Agenda</a>
         <a href="#planes" class="!text-gray-700 hover:!text-blue-700">Planes</a>
         <a href="#preguntas" class="!text-gray-700 hover:!text-blue-700">Preguntas</a>
         <a routerLink="/login" class="!text-gray-700 hover:!text-blue-700">Iniciar sesión</a>
@@ -18,6 +19,7 @@
     @if (menuOpen()) {
       <div id="menu-movil" class="space-y-1 border-t border-gray-100 px-4 py-3 md:hidden">
         <a href="#funciones" (click)="menuOpen.set(false)" class="block rounded-lg px-3 py-2 !text-gray-700 hover:bg-gray-50">Funciones</a>
+        <a href="#agenda" (click)="menuOpen.set(false)" class="block rounded-lg px-3 py-2 !text-gray-700 hover:bg-gray-50">Agenda</a>
         <a href="#planes" (click)="menuOpen.set(false)" class="block rounded-lg px-3 py-2 !text-gray-700 hover:bg-gray-50">Planes</a>
         <a href="#preguntas" (click)="menuOpen.set(false)" class="block rounded-lg px-3 py-2 !text-gray-700 hover:bg-gray-50">Preguntas</a>
         <a routerLink="/login" class="block rounded-lg px-3 py-2 !text-gray-700 hover:bg-gray-50">Iniciar sesión</a>
@@ -31,6 +33,10 @@
     <section class="bg-gradient-to-b from-[#F8FAFC] to-white">
       <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 md:px-6 lg:grid-cols-2 lg:py-24">
         <div>
+          <a href="#agenda" class="mb-5 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold !text-blue-800 hover:no-underline hover:bg-blue-100">
+            <span class="rounded-full bg-blue-700 px-2 py-0.5 text-[10px] uppercase tracking-wide text-white">Próximamente</span>
+            EasiAcc Agenda: citas y reservaciones <span aria-hidden="true">→</span>
+          </a>
           <p class="text-sm font-semibold uppercase tracking-widest text-blue-700">{{ brand.tagline }}</p>
           <h1 class="mt-3 text-4xl font-extrabold tracking-tight text-[#0F172A] md:text-5xl">Tu negocio de eventos, bajo control.</h1>
           <p class="mt-5 text-lg text-gray-600">
@@ -93,10 +99,42 @@
       </div>
     </section>
 
+    <!-- EasiAcc Agenda (vista previa: sin precio, sin fecha y sin registro propio) -->
+    <section id="agenda" class="scroll-mt-20 bg-[#0F172A]">
+      <div class="mx-auto max-w-7xl px-4 py-16 md:px-6">
+        <div class="mx-auto max-w-3xl text-center">
+          <span class="inline-block rounded-full bg-blue-500/20 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-blue-200">Próximamente · En desarrollo</span>
+          <h2 class="mt-4 text-3xl font-bold text-white md:text-4xl">EasiAcc Agenda</h2>
+          <p class="mt-4 text-lg text-slate-300">
+            Citas, profesionales, servicios y sucursales para negocios que trabajan con reservaciones:
+            barberías, estéticas, consultorios, spas y más. Con la misma cuenta de EasiAcc.
+          </p>
+        </div>
+        <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          @for (f of agendaFeatures; track f.title) {
+            <div class="rounded-xl border p-5" [class]="f.ready ? 'border-blue-400/40 bg-white/5' : 'border-dashed border-slate-600 bg-transparent'">
+              <p class="text-xs font-semibold uppercase tracking-wide" [class]="f.ready ? 'text-blue-300' : 'text-slate-400'">
+                {{ f.ready ? 'En vista previa' : 'En el plan' }}</p>
+              <h3 class="mt-2 font-semibold text-white">{{ f.title }}</h3>
+              <p class="mt-2 text-sm text-slate-300">{{ f.text }}</p>
+            </div>
+          }
+        </div>
+        <p class="mx-auto mt-8 max-w-2xl text-center text-sm text-slate-400">
+          Aún no se puede contratar ni tiene precio publicado. Los planes de abajo son de EasiAcc Events.
+        </p>
+        @if (agendaContactHref()) {
+          <div class="mt-6 flex justify-center">
+            <a [href]="agendaContactHref()" class="btn-primary px-6 py-3 text-base">Avísenme cuando esté lista</a>
+          </div>
+        }
+      </div>
+    </section>
+
     <!-- Planes -->
     <section id="planes" class="scroll-mt-20 bg-[#F8FAFC]">
       <div class="mx-auto max-w-7xl px-4 py-16 md:px-6">
-        <h2 class="text-center text-3xl font-bold text-[#0F172A]">Planes</h2>
+        <h2 class="text-center text-3xl font-bold text-[#0F172A]">Planes de EasiAcc Events</h2>
         <p class="mt-3 text-center text-gray-600">Precios en pesos mexicanos (MXN). Pago con Mercado Pago.</p>
         <div class="mt-6 flex justify-center">
           <div class="inline-flex rounded-lg border border-gray-200 bg-white p-1 shadow-sm" role="group" aria-label="Periodo de facturación">
