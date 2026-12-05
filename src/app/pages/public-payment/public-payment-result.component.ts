@@ -5,6 +5,7 @@ import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-log
 /**
  * PAY-01: página pública a la que Mercado Pago regresa al cliente final después de pagar.
  * Solo informa; el pago se registra en el servidor cuando Mercado Pago lo confirma.
+ * AGENDA-PAYMENTS-01: también es el regreso del anticipo de una cita (`/reservar/pago`, `data.agenda`).
  */
 @Component({
   selector: 'app-public-payment-result',
@@ -16,13 +17,18 @@ import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-log
     <app-brand-logo />
     <h1 class="text-xl font-semibold text-slate-900">{{ title() }}</h1>
     <p class="text-sm text-slate-600">{{ detail() }}</p>
-    <p class="text-xs text-slate-500">Puedes cerrar esta ventana. Si tienes dudas sobre tu pago, contacta a la empresa que te envió el enlace.</p>
+    @if (agenda) {
+      <p class="text-xs text-slate-500">Puedes cerrar esta pestaña. Regresa a la pestaña de tu cita (o abre tu enlace privado) y toca «Ya pagué: actualizar».</p>
+    } @else {
+      <p class="text-xs text-slate-500">Puedes cerrar esta ventana. Si tienes dudas sobre tu pago, contacta a la empresa que te envió el enlace.</p>
+    }
   </section>
 </main>
 `
 })
 export class PublicPaymentResultComponent {
   private readonly route = inject(ActivatedRoute);
+  readonly agenda = !!this.route.snapshot.data['agenda'];
   private readonly status = (this.route.snapshot.queryParamMap.get('collection_status')
     ?? this.route.snapshot.queryParamMap.get('status') ?? '').toLowerCase();
 

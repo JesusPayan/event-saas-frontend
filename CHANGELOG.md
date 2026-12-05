@@ -91,6 +91,17 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   muestra la política aceptada (rige aunque el negocio la cambie), los cambios de horario que quedan, el mismo selector
   móvil y `robots: noindex`. El detalle de una cita en línea muestra cuándo se aceptó y «Ver lo que aceptó» (versión
   exacta, `GET /agenda/policy-versions/<id>`). `tests/agenda-public02.test.mjs` (6 pruebas).
+- **Cobros de citas y anticipo en línea** (AGENDA-PAYMENTS-01, Sprint 10; requiere el backend con AGENDA-PAYMENTS-01):
+  tarjeta «Cobros» en el detalle de la cita (precio, anticipo, cobrado neto y saldo calculados por el servidor;
+  registrar cobro en efectivo, tarjeta en terminal, transferencia u otro; anular un registro manual con motivo;
+  reembolsos totales o parciales con motivo; «Revisar en Mercado Pago» para el enlace del anticipo). Página «Cobros»
+  (`/agenda/payments`, permiso `agenda.reports.read`, también en el menú) con el corte de caja por fecha de pago,
+  sucursal y forma de pago, con totales por moneda. En «Página de reservas», sección «Anticipos»: cobrar el anticipo en
+  línea con la cuenta de Mercado Pago de la empresa (deshabilitado si el cobro en línea no está disponible) y tiempo
+  para pagar (apartado). El portal y «Mi cita» muestran el anticipo (`app-public-deposit`): pagar en Mercado Pago en
+  otra pestaña, «Ya pagué: actualizar», pagado o en revisión; la confirmación dice «Tu horario está apartado» mientras
+  falta el pago. Regreso de Mercado Pago en `/reservar/pago` (antes de `/reservar/:slug`).
+  `tests/agenda-payments01.test.mjs` (6 pruebas).
 
 ### Cambiado
 - `tests/suite.test.mjs`: el inicio de Agenda ya puede enlazar a servicios y profesionales; sigue prohibido enlazar a

@@ -19,11 +19,13 @@ export interface BookingPageConfig {
   cancel_notice_minutes: number | null; max_online_reschedules: number; effective_cancel_notice_minutes: number;
   min_advance_minutes: number;
   has_privacy_notice: boolean;
+  // AGENDA-PAYMENTS-01: anticipo en línea con el Mercado Pago de la empresa.
+  online_deposits: boolean; deposit_hold_minutes: number; online_payments_available: boolean;
 }
 
 export type BookingPageUpdate = Partial<Pick<BookingPageConfig,
   'slug' | 'enabled' | 'headline' | 'welcome_text' | 'auto_confirm' | 'show_prices' | 'privacy_url' | 'privacy_text'
-  | 'policy_text' | 'cancel_notice_minutes' | 'max_online_reschedules'>>;
+  | 'policy_text' | 'cancel_notice_minutes' | 'max_online_reschedules' | 'online_deposits' | 'deposit_hold_minutes'>>;
 
 export interface PolicyVersion {
   id: number; content_hash: string; privacy_url: string | null; privacy_text: string | null; policy_text: string | null;
@@ -70,6 +72,13 @@ export interface PublicBooking {
   reschedules_left: number;
   policy: { text: string | null; privacy_url: string | null; cancel_notice_minutes: number;
     max_online_reschedules: number; accepted_at: string | null } | null;
+  /** AGENDA-PAYMENTS-01: anticipo (null si el servicio no lo pide). `offline` = se paga en el negocio. */
+  payment: PublicPayment | null;
+}
+
+export interface PublicPayment {
+  status: 'pending' | 'paid' | 'review' | 'offline'; deposit_amount: string; currency: Currency; paid: string;
+  checkout_url: string | null; expires_at: string | null;
 }
 
 export interface PublicBookingRequest {
@@ -123,6 +132,12 @@ export const PUBLIC_BOOKING_ERRORS: Record<string, string> = {
   policy_version_not_found: 'No se encontró la política aceptada.',
   idempotency_key_conflict: 'Ya enviaste esta reserva con otros datos; recarga la página.',
   idempotency_retry_required: 'Tu reserva se está procesando. Inténtalo de nuevo en unos segundos.',
+  // AGENDA-PAYMENTS-01
+  online_payments_unavailable: 'El cobro en línea no está disponible: la plataforma debe activarlo y tu cuenta de Mercado Pago debe estar conectada.',
+  payment_not_pending: 'Este anticipo ya no se puede pagar en línea (ya se pagó o el apartado venció). Comunícate con el negocio.',
+  payment_provider_unavailable: 'Mercado Pago no responde en este momento. Inténtalo de nuevo en unos minutos.',
+  payment_provider_rejected: 'Mercado Pago no pudo preparar el pago. Inténtalo de nuevo o comunícate con el negocio.',
+  payment_connection_invalid: 'El negocio no puede recibir pagos en línea en este momento. Comunícate con él.',
 };
 
 export function publicErrorMessage(e: { status?: number; error?: { error?: string } } | null | undefined): string {
@@ -184,6 +199,11 @@ export class AgendaPublicService {
 
   cancel(token: string, reason?: string): Observable<PublicBooking> {
     return this.http.post<PublicBooking>('/api/v1/public/agenda/manage/cancel', { token, ...(reason ? { reason } : {}) });
+  }
+
+  /** AGENDA-PAYMENTS-01: enlace vigente para pagar el anticipo (lo crea si hace falta). */
+  pay(token: string): Observable<PublicBooking> {
+    return this.http.post<PublicBooking>('/api/v1/public/agenda/manage/pay', { token });
   }
 
   reschedule(token: string, startAt: string, professionalId?: number | null): Observable<PublicBooking> {

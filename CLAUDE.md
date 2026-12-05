@@ -77,6 +77,11 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
   Políticas y privacidad (AGENDA-PUBLIC-02): el aviso de privacidad es del negocio (EasiAcc no lo redacta); el portal
   exige la casilla `accept_terms` (nunca premarcada) y «Mi cita» muestra la política aceptada y `reschedules_left`; los
   límites (aviso previo, cambios de horario) los aplica el servidor.
+  Cobros (AGENDA-PAYMENTS-01): en `AgendaAppointmentsService` (no crear otro servicio);
+  `pages/agenda/appointments/agenda-appointment-payments.component` (tarjeta «Cobros»), `pages/agenda/payments` (corte de
+  caja) y `pages/public-booking/public-deposit.component`; saldo, anticipo y totales los calcula el servidor. El enlace
+  de pago abre en otra pestaña (`noopener`) para no perder el enlace privado; la cita solo se confirma cuando el servidor
+  verifica el pago con Mercado Pago. El slug `pago` está reservado (`/reservar/pago`).
 - Las plantillas de Angular no aceptan funciones flecha en bindings: usa métodos del componente.
 - Textos de interfaz en español de México.
 
@@ -84,7 +89,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 122 pruebas (con AGENDA-PUBLIC-02)
+npm test               # 128 pruebas (con AGENDA-PAYMENTS-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de

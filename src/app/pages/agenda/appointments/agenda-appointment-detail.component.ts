@@ -11,6 +11,7 @@ import {
 } from '../../../services/agenda-appointments.service';
 import { AgendaPublicService, PolicyVersion, noticeLabel, publicErrorMessage } from '../../../services/agenda-public.service';
 import { dateTimeLabel, money } from './agenda-appointment-format';
+import { AgendaAppointmentPaymentsComponent } from './agenda-appointment-payments.component';
 
 /**
  * AGENDA-BOOKING-02: detalle de cita. Las acciones visibles salen de `allowed_transitions` y `can_reschedule` del
@@ -20,7 +21,7 @@ import { dateTimeLabel, money } from './agenda-appointment-format';
 @Component({
   selector: 'app-agenda-appointment-detail',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, AgendaAppointmentPaymentsComponent],
   template: `
 <section class="mx-auto w-full max-w-3xl space-y-6">
   <a routerLink="/agenda/appointments" class="text-sm font-semibold text-blue-700 underline">← Citas</a>
@@ -71,7 +72,7 @@ import { dateTimeLabel, money } from './agenda-appointment-format';
       @if (a.cancel_reason) { <div class="sm:col-span-2"><p class="form-label">Motivo de cancelación</p><p>{{ a.cancel_reason }}</p></div> }
       @if (a.consent; as c) {
         <div class="sm:col-span-2"><p class="form-label">Consentimiento</p>
-          <p>Aceptó la política y el aviso de privacidad el {{ when(c.accepted_at, a.timezone) }}.
+          <p>Aceptó la política y el aviso de privacidad el {{ when(c.accepted_at, a.timezone) }}
             @if (!policy()) { <button type="button" class="font-semibold text-blue-700 underline" (click)="loadPolicy(c.policy_version_id)">Ver lo que aceptó</button> }</p>
           @if (policy(); as v) {
             <div class="mt-2 space-y-2 rounded-md bg-slate-50 p-3 text-slate-700">
@@ -155,6 +156,8 @@ import { dateTimeLabel, money } from './agenda-appointment-format';
       </div>
     }
 
+    <app-agenda-appointment-payments [appointmentId]="a.id" [timezone]="a.timezone" (changed)="reload()" />
+
     <div class="card space-y-2">
       <h2 class="text-base font-semibold text-slate-900">Historial</h2>
       <ol class="space-y-2 text-sm text-slate-700">
@@ -207,7 +210,10 @@ export class AgendaAppointmentDetailComponent implements OnInit {
     });
   }
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.reload(); }
+
+  /** Recarga la cita (p. ej. un anticipo pagado en línea la confirma). */
+  reload(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     this.api.get(id).subscribe({ next: a => this.appt.set(a), error: e => this.error.set(appointmentErrorMessage(e)) });
   }
