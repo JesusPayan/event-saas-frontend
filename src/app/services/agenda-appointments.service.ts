@@ -99,6 +99,41 @@ export const PAYMENT_STATUS_LABELS: Record<AppointmentPayment['status'], string>
 
 export interface AppointmentList { from: string; to: string; timezone: string; items: Appointment[]; }
 
+// AGENDA-NOTIF-01: avisos a clientes (correo y WhatsApp).
+export interface NotificationSettings {
+  email_enabled: boolean; remind_24h: boolean; remind_2h: boolean; whatsapp_enabled: boolean;
+  extra_message: string | null; email_available: boolean; whatsapp_available: boolean; links_available: boolean;
+}
+export type NotificationSettingsUpdate = Partial<Pick<NotificationSettings,
+  'email_enabled' | 'remind_24h' | 'remind_2h' | 'whatsapp_enabled' | 'extra_message'>>;
+export type NotificationEvent =
+  'created' | 'confirmed' | 'rescheduled' | 'canceled' | 'hold_expired' | 'reminder_24h' | 'reminder_2h' | 'summary';
+export interface AppointmentNotification {
+  id: number; event: NotificationEvent; channel: 'email' | 'whatsapp';
+  status: 'queued' | 'sending' | 'sent' | 'failed' | 'skipped'; skip_reason: string | null; recipient: string | null;
+  subject: string | null; attempts: number; requested_by: number | null; created_at: string; sent_at: string | null;
+}
+export interface AppointmentNotifications {
+  notifications: AppointmentNotification[]; settings: NotificationSettings; whatsapp_opt_in: boolean;
+}
+
+export const NOTIFICATION_EVENT_LABELS: Record<NotificationEvent, string> = {
+  created: 'Confirmación de la reserva', confirmed: 'Cita confirmada', rescheduled: 'Cambio de horario',
+  canceled: 'Cancelación', hold_expired: 'Apartado vencido', reminder_24h: 'Recordatorio 24 h',
+  reminder_2h: 'Recordatorio 2 h', summary: 'Datos de la cita (reenvío)',
+};
+export const NOTIFICATION_STATUS_LABELS: Record<AppointmentNotification['status'], string> = {
+  queued: 'En cola', sending: 'Enviando', sent: 'Enviado', failed: 'No se pudo enviar', skipped: 'No se envió',
+};
+export const NOTIFICATION_SKIP_LABELS: Record<string, string> = {
+  no_recipient: 'el cliente no tiene correo o teléfono válido',
+  no_consent: 'el cliente no aceptó WhatsApp',
+  disabled: 'avisos apagados',
+  appointment_changed: 'la cita cambió',
+  appointment_past: 'la cita ya pasó',
+  already_informed: 'ya se le informó',
+};
+
 export interface AppointmentQuery {
   from?: string | null; to?: string | null; branchId?: number | null; professionalId?: number | null;
   clientId?: number | null; statuses?: string[]; serviceId?: number | null; q?: string | null;
@@ -255,6 +290,12 @@ export const APPOINTMENT_ERRORS: Record<string, string> = {
   payment_not_found_at_provider: 'Mercado Pago no encontró ese pago.',
   branch_not_found: 'La sucursal no existe.',
   invalid_date: 'La fecha no es válida.',
+  // AGENDA-NOTIF-01
+  whatsapp_unavailable: 'WhatsApp todavía no está disponible en EasiAcc Agenda.',
+  appointment_not_active: 'Solo se reenvían los datos de citas vigentes y futuras.',
+  notifications_disabled: 'Los avisos a clientes están apagados; actívalos en «Avisos a clientes».',
+  resend_limit_reached: 'Ya se reenviaron los datos 3 veces hoy.',
+  field_too_long: 'El texto es demasiado largo.',
 };
 
 export function appointmentErrorMessage(e: { error?: { error?: string } } | null | undefined): string {
@@ -367,6 +408,24 @@ export class AgendaAppointmentsService {
     if (branchId) params = params.set('branch_id', String(branchId));
     if (method) params = params.set('method', method);
     return this.http.get<PaymentsReport>(`${this.baseUrl}/payments`, { params });
+  }
+
+  // AGENDA-NOTIF-01
+  notificationSettings(): Observable<NotificationSettings> {
+    return this.http.get<NotificationSettings>(`${this.baseUrl}/notification-settings`);
+  }
+
+  updateNotificationSettings(payload: NotificationSettingsUpdate): Observable<NotificationSettings> {
+    return this.http.patch<NotificationSettings>(`${this.baseUrl}/notification-settings`, payload);
+  }
+
+  notifications(appointmentId: number): Observable<AppointmentNotifications> {
+    return this.http.get<AppointmentNotifications>(`${this.baseUrl}/appointments/${appointmentId}/notifications`);
+  }
+
+  resendNotification(appointmentId: number): Observable<{ notifications: AppointmentNotification[] }> {
+    return this.http.post<{ notifications: AppointmentNotification[] }>(
+      `${this.baseUrl}/appointments/${appointmentId}/notifications/resend`, {});
   }
 
   calendarIcs(branchId: number, from: string, to: string, professionalId?: number | null): Observable<Blob> {

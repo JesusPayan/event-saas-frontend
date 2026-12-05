@@ -11,6 +11,7 @@ import {
 } from '../../../services/agenda-appointments.service';
 import { AgendaPublicService, PolicyVersion, noticeLabel, publicErrorMessage } from '../../../services/agenda-public.service';
 import { dateTimeLabel, money } from './agenda-appointment-format';
+import { AgendaAppointmentNotificationsComponent } from './agenda-appointment-notifications.component';
 import { AgendaAppointmentPaymentsComponent } from './agenda-appointment-payments.component';
 
 /**
@@ -21,7 +22,7 @@ import { AgendaAppointmentPaymentsComponent } from './agenda-appointment-payment
 @Component({
   selector: 'app-agenda-appointment-detail',
   standalone: true,
-  imports: [FormsModule, RouterLink, AgendaAppointmentPaymentsComponent],
+  imports: [FormsModule, RouterLink, AgendaAppointmentPaymentsComponent, AgendaAppointmentNotificationsComponent],
   template: `
 <section class="mx-auto w-full max-w-3xl space-y-6">
   <a routerLink="/agenda/appointments" class="text-sm font-semibold text-blue-700 underline">← Citas</a>
@@ -158,6 +159,9 @@ import { AgendaAppointmentPaymentsComponent } from './agenda-appointment-payment
 
     <app-agenda-appointment-payments [appointmentId]="a.id" [timezone]="a.timezone" (changed)="reload()" />
 
+    <app-agenda-appointment-notifications [appointmentId]="a.id" [timezone]="a.timezone" [version]="a.status + a.start_at"
+      [active]="isActive(a)" />
+
     <div class="card space-y-2">
       <h2 class="text-base font-semibold text-slate-900">Historial</h2>
       <ol class="space-y-2 text-sm text-slate-700">
@@ -264,6 +268,11 @@ export class AgendaAppointmentDetailComponent implements OnInit {
       },
       error: e => this.error.set(appointmentErrorMessage(e)),
     });
+  }
+
+  /** AGENDA-NOTIF-01: los datos solo se reenvían en citas vigentes y futuras (el servidor lo valida). */
+  isActive(a: Appointment): boolean {
+    return ['pending_payment', 'pending_confirmation', 'confirmed'].includes(a.status) && new Date(a.start_at) > new Date();
   }
 
   pick(s: AvailabilitySlot, professionalId: number): void { this.picked.set({ start_at: s.start_at, professional_id: professionalId }); }
