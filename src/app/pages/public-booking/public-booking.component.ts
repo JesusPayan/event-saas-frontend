@@ -1,11 +1,12 @@
 import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { Title } from '@angular/platform-browser';
 import { finalize } from 'rxjs';
 
 import {
   AgendaPublicService, PublicAvailability, PublicBookingResult, PublicBranch, PublicPage, PublicService,
-  PUBLIC_STATUS_LABELS, addDays, dayLabel, priceLabel, publicDayReason, rangeLabel, publicErrorMessage, renderTurnstile, todayIn,
+  PUBLIC_STATUS_LABELS, addDays, dayLabel, priceLabel, publicDayReason, rangeLabel, publicErrorMessage, noticeLabel, renderTurnstile, todayIn,
 } from '../../services/agenda-public.service';
 
 type Slot = PublicAvailability['days'][number]['slots'][number];
@@ -30,8 +31,17 @@ type Slot = PublicAvailability['days'][number]['slots'][number];
       <header class="space-y-1 text-center">
         <p class="text-sm font-semibold uppercase tracking-wide text-slate-500">{{ p.business_name }}</p>
         <h1 class="text-2xl font-bold text-slate-900">{{ p.headline || 'Reserva tu cita' }}</h1>
-        @if (p.welcome_text) { <p class="text-sm text-slate-600">{{ p.welcome_text }}</p> }
+        @if (p.welcome_text) { <p class="whitespace-pre-line text-sm text-slate-600">{{ p.welcome_text }}</p> }
       </header>
+      @if (!result() && p.branches.length) {
+        <ol class="flex justify-center gap-2 text-xs font-semibold" aria-label="Pasos">
+          @for (st of steps; track st.n) {
+            <li class="flex items-center gap-1 rounded-full px-3 py-1"
+              [class]="step() >= st.n ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-600'"
+              [attr.aria-current]="step() === st.n ? 'step' : null">{{ st.n }}. {{ st.label }}</li>
+          }
+        </ol>
+      }
 
       @if (result(); as r) {
         <section class="card space-y-3 p-6" role="status">
@@ -122,21 +132,28 @@ type Slot = PublicAvailability['days'][number]['slots'][number];
               @if (loadingSlots()) {
                 <p class="text-sm text-slate-500" aria-busy="true">Buscando horarios…</p>
               } @else if (availability(); as a) {
-                @for (d of a.days; track d.date) {
-                  <div>
-                    <p class="text-sm font-semibold text-slate-800">{{ label(d.date) }}</p>
-                    @if (d.slots.length) {
-                      <div class="mt-1 flex flex-wrap gap-2">
-                        @for (sl of d.slots; track sl.start_at) {
-                          <button type="button" class="rounded-md border px-3 py-1 text-sm"
-                            [class]="sl.start_at === slot()?.start_at ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white hover:bg-slate-50'"
-                            [attr.aria-pressed]="sl.start_at === slot()?.start_at" (click)="pickSlot(sl)">{{ sl.start_local }}</button>
-                        }
-                      </div>
-                    } @else {
-                      <p class="text-xs text-slate-500">{{ reason(d.reason) }}</p>
-                    }
-                  </div>
+                <div class="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Días">
+                  @for (d of a.days; track d.date) {
+                    <button type="button" role="tab" class="min-w-[4.5rem] shrink-0 snap-start rounded-lg border px-2 py-2 text-center text-sm"
+                      [class]="d.date === dayShown() ? 'border-blue-600 bg-blue-600 text-white' : (d.slots.length ? 'border-slate-300 bg-white' : 'border-slate-200 bg-slate-100 text-slate-400')"
+                      [attr.aria-selected]="d.date === dayShown()" (click)="dayShown.set(d.date)">
+                      <span class="block font-semibold">{{ label(d.date) }}</span>
+                      <span class="block text-xs">{{ d.slots.length ? d.slots.length + ' horarios' : 'Sin lugar' }}</span>
+                    </button>
+                  }
+                </div>
+                @if (shownDay(); as d) {
+                  @if (d.slots.length) {
+                    <div class="grid grid-cols-3 gap-2 sm:grid-cols-5" role="tabpanel">
+                      @for (sl of d.slots; track sl.start_at) {
+                        <button type="button" class="min-h-11 rounded-md border text-sm font-medium"
+                          [class]="sl.start_at === slot()?.start_at ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white hover:bg-slate-50'"
+                          [attr.aria-pressed]="sl.start_at === slot()?.start_at" (click)="pickSlot(sl, d.date)">{{ sl.start_local }}</button>
+                      }
+                    </div>
+                  } @else {
+                    <p class="text-sm text-slate-500" role="tabpanel">{{ reason(d.reason) }}</p>
+                  }
                 }
                 <p class="text-xs text-slate-500">Horarios en hora local de la sucursal ({{ a.timezone }}).</p>
               }
@@ -144,7 +161,7 @@ type Slot = PublicAvailability['days'][number]['slots'][number];
           }
 
           @if (slot(); as sl) {
-            <form class="card space-y-3" (ngSubmit)="submit()">
+            <form #details class="card scroll-mt-4 space-y-3" (ngSubmit)="submit()">
               <h2 class="text-base font-semibold text-slate-900">Tus datos</h2>
               <p class="text-sm text-slate-600">{{ label(selectedDate()) }} a las {{ sl.start_local }}
                 @if (sl.professionals.length === 1 || professionalId()) { con {{ chosenProfessional(sl) }} }
@@ -164,10 +181,28 @@ type Slot = PublicAvailability['days'][number]['slots'][number];
               <!-- Campo trampa para bots: las personas no lo ven. -->
               <div class="hidden" aria-hidden="true"><label for="pb-company">Empresa</label>
                 <input id="pb-company" name="company_url" tabindex="-1" autocomplete="off" [(ngModel)]="form.company_url" /></div>
+              <div class="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+                <p><strong>Cancelaciones y cambios:</strong> puedes cancelar o cambiar tu cita en línea hasta
+                  {{ noticeLabel(p.policy.cancel_notice_minutes) }}@if (p.policy.max_online_reschedules > 0) {; cambios en línea permitidos:
+                  {{ p.policy.max_online_reschedules }}} @else {; los cambios de horario se hacen con el negocio}.</p>
+                @if (p.policy.text) {
+                  <details><summary class="cursor-pointer font-semibold text-blue-700">Política de {{ p.business_name }}</summary>
+                    <p class="mt-1 whitespace-pre-line">{{ p.policy.text }}</p></details>
+                }
+                @if (p.privacy.text) {
+                  <details><summary class="cursor-pointer font-semibold text-blue-700">Aviso de privacidad de {{ p.business_name }}</summary>
+                    <p class="mt-1 max-h-64 overflow-y-auto whitespace-pre-line">{{ p.privacy.text }}</p></details>
+                }
+                <label class="flex items-start gap-2">
+                  <input id="pb-terms" type="checkbox" name="accept_terms" class="mt-1 h-5 w-5 shrink-0" [(ngModel)]="form.accept_terms" />
+                  <span>Acepto la política de cancelación y el
+                    @if (p.privacy.url) { <a class="font-semibold text-blue-700 underline" [href]="p.privacy.url" target="_blank" rel="noopener noreferrer">aviso de privacidad</a> }
+                    @else { aviso de privacidad } de {{ p.business_name }}, responsable de mis datos. *</span>
+                </label>
+              </div>
               <div #turnstile></div>
-              <p class="text-xs text-slate-500">Usamos tus datos solo para gestionar esta cita con {{ p.business_name }}.</p>
-              <div class="flex justify-end">
-                <button type="submit" class="btn-primary" [disabled]="sending() || !formReady()">{{ sending() ? 'Reservando…' : 'Reservar' }}</button>
+              <div class="sticky bottom-0 -mx-4 -mb-4 flex justify-end border-t border-slate-200 bg-white/95 px-4 py-3 sm:static sm:m-0 sm:border-0 sm:bg-transparent sm:p-0">
+                <button type="submit" class="btn-primary w-full sm:w-auto" [disabled]="sending() || !formReady()">{{ sending() ? 'Reservando…' : 'Reservar' }}</button>
               </div>
             </form>
           }
@@ -185,6 +220,10 @@ export class PublicBookingComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(AgendaPublicService);
   private readonly turnstileEl = viewChild<ElementRef<HTMLElement>>('turnstile');
+  private readonly detailsEl = viewChild<ElementRef<HTMLElement>>('details');
+  private readonly title = inject(Title);
+  readonly steps = [{ n: 1, label: 'Servicio' }, { n: 2, label: 'Horario' }, { n: 3, label: 'Tus datos' }];
+  readonly dayShown = signal('');
 
   readonly page = signal<PublicPage | null>(null);
   readonly fatal = signal<string | null>(null);
@@ -201,7 +240,7 @@ export class PublicBookingComponent implements OnInit {
   readonly sending = signal(false);
   readonly result = signal<PublicBookingResult | null>(null);
   readonly turnstileToken = signal('');
-  form = { first_name: '', last_name: '', phone: '', email: '', notes: '', company_url: '' };
+  form = { first_name: '', last_name: '', phone: '', email: '', notes: '', company_url: '', accept_terms: false };
   private slug = '';
   private idemKey = crypto.randomUUID();
   private turnstileDrawn = false;
@@ -212,12 +251,15 @@ export class PublicBookingComponent implements OnInit {
     this.branch()?.services.find(s => s.id === this.serviceId()) ?? null);
   readonly today = computed(() => todayIn(this.branch()?.timezone ?? 'America/Mexico_City'));
   readonly days = computed(() => this.page()?.max_days_per_query ?? 7);
+  readonly step = computed(() => this.slot() ? 3 : this.service() ? 2 : 1);
+  readonly shownDay = computed(() => this.availability()?.days.find(d => d.date === this.dayShown()) ?? null);
 
   ngOnInit(): void {
     this.slug = this.route.snapshot.paramMap.get('slug') ?? '';
     this.api.page(this.slug).subscribe({
       next: p => {
         this.page.set(p);
+        this.title.setTitle(`Reservar · ${p.business_name}`);
         if (p.branches.length) this.pickBranch(p.branches[0].id);
       },
       error: e => this.fatal.set(publicErrorMessage(e)),
@@ -269,15 +311,18 @@ export class PublicBookingComponent implements OnInit {
     this.api.availability(this.slug, { branchId, serviceId, variantId: this.variantId(),
       professionalId: this.professionalId(), from: this.from(), days: this.days() })
       .pipe(finalize(() => this.loadingSlots.set(false))).subscribe({
-        next: a => this.availability.set(a),
+        next: a => {
+          this.availability.set(a);
+          this.dayShown.set((a.days.find(d => d.slots.length) ?? a.days[0])?.date ?? '');
+        },
         error: e => { this.availability.set(null); this.error.set(publicErrorMessage(e)); },
       });
   }
 
-  pickSlot(sl: Slot): void {
+  pickSlot(sl: Slot, date: string): void {
     this.slot.set(sl);
-    const day = this.availability()?.days.find(d => d.slots.includes(sl));
-    this.selectedDate.set(day?.date ?? '');
+    this.selectedDate.set(date);
+    setTimeout(() => this.detailsEl()?.nativeElement.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
     const key = this.page()?.turnstile_site_key;
     if (key && !this.turnstileDrawn) {
       this.turnstileDrawn = true;
@@ -291,7 +336,7 @@ export class PublicBookingComponent implements OnInit {
   formReady(): boolean {
     const f = this.form;
     const captcha = !this.page()?.turnstile_site_key || !!this.turnstileToken();
-    return !!f.first_name.trim() && !!f.phone.trim() && !!f.email.trim() && captcha;
+    return !!f.first_name.trim() && !!f.phone.trim() && !!f.email.trim() && f.accept_terms && captcha;
   }
 
   submit(): void {
@@ -307,7 +352,7 @@ export class PublicBookingComponent implements OnInit {
       client: { first_name: f.first_name.trim(), phone: f.phone.trim(), email: f.email.trim(),
         ...(f.last_name.trim() ? { last_name: f.last_name.trim() } : {}) },
       ...(f.notes.trim() ? { notes: f.notes.trim() } : {}),
-      form_token: p.form_token,
+      form_token: p.form_token, accept_terms: true,
       ...(this.turnstileToken() ? { turnstile_token: this.turnstileToken() } : {}),
       ...(f.company_url ? { company_url: f.company_url } : {}),
     }, this.idemKey).pipe(finalize(() => this.sending.set(false))).subscribe({
@@ -340,6 +385,7 @@ export class PublicBookingComponent implements OnInit {
   }
 
   label(date: string): string { return date ? dayLabel(date) : ''; }
+  noticeLabel(minutes: number): string { return noticeLabel(minutes); }
   price(amount: string | undefined, currency: string): string { return priceLabel(amount, currency); }
   range(min: string | undefined, max: string | undefined, currency: string): string { return rangeLabel(min, max, currency); }
   reason(code: string | null): string { return publicDayReason(code); }

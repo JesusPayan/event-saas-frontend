@@ -82,6 +82,15 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   `#fragmento` y en el cuerpo de las peticiones; ver, cambiar horario y cancelar según `can_reschedule`/`can_cancel`
   del servidor. `AgendaPublicService` (`services/agenda-public.service.ts`). `tests/agenda-public01.test.mjs`
   (6 pruebas).
+- **Políticas, aviso de privacidad y ajustes móviles de la página de reservas** (AGENDA-PUBLIC-02, Sprint 9; requiere
+  el backend con AGENDA-PUBLIC-02): sección «Políticas y privacidad» en la página de reservas del panel (hasta cuándo
+  se puede cancelar o cambiar en línea, cambios de horario en línea por cita 0–5, texto de la política, enlace o texto
+  del aviso de privacidad del negocio, con aviso de que publicar exige un aviso). El portal muestra la política y una
+  casilla obligatoria (no premarcada) para aceptarla junto con el aviso de privacidad; selector de días deslizable,
+  horarios en cuadrícula con botones de 44 px, indicador de pasos, botón fijo en móvil y título de pestaña. «Mi cita»
+  muestra la política aceptada (rige aunque el negocio la cambie), los cambios de horario que quedan, el mismo selector
+  móvil y `robots: noindex`. El detalle de una cita en línea muestra cuándo se aceptó y «Ver lo que aceptó» (versión
+  exacta, `GET /agenda/policy-versions/<id>`). `tests/agenda-public02.test.mjs` (6 pruebas).
 
 ### Cambiado
 - `tests/suite.test.mjs`: el inicio de Agenda ya puede enlazar a servicios y profesionales; sigue prohibido enlazar a

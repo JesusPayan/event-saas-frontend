@@ -31,6 +31,8 @@ export interface Appointment {
   notes?: string | null; cancel_reason?: string | null; created_at?: string;
   allowed_transitions?: AppointmentStatus[]; can_reschedule?: boolean;
   resources?: { id: number; name: string; resource_type: string }[]; history?: AppointmentHistory[];
+  // AGENDA-PUBLIC-02: reservas en línea guardan la versión de política y aviso que aceptó el cliente.
+  consent?: { policy_version_id: number; accepted_at: string } | null;
 }
 
 export interface AppointmentList { from: string; to: string; timezone: string; items: Appointment[]; }
