@@ -203,6 +203,15 @@ type Slot = PublicAvailability['days'][number]['slots'][number];
                     @if (p.privacy.url) { <a class="font-semibold text-blue-700 underline" [href]="p.privacy.url" target="_blank" rel="noopener noreferrer">aviso de privacidad</a> }
                     @else { aviso de privacidad } de {{ p.business_name }}, responsable de mis datos. *</span>
                 </label>
+                @if (p.notifications?.whatsapp) {
+                  <label class="flex items-start gap-2">
+                    <input id="pb-whatsapp" type="checkbox" name="whatsapp_opt_in" class="mt-1 h-5 w-5 shrink-0" [(ngModel)]="form.whatsapp_opt_in" />
+                    <span>Quiero recibir la confirmación y recordatorios de esta cita por WhatsApp (opcional).</span>
+                  </label>
+                }
+                @if (p.notifications?.mail) {
+                  <p class="text-xs text-slate-500">Te enviaremos la confirmación y un recordatorio a tu correo.</p>
+                }
               </div>
               <div #turnstile></div>
               <div class="sticky bottom-0 -mx-4 -mb-4 flex justify-end border-t border-slate-200 bg-white/95 px-4 py-3 sm:static sm:m-0 sm:border-0 sm:bg-transparent sm:p-0">
@@ -245,7 +254,8 @@ export class PublicBookingComponent implements OnInit {
   readonly result = signal<PublicBookingResult | null>(null);
   readonly paying = signal(false);
   readonly turnstileToken = signal('');
-  form = { first_name: '', last_name: '', phone: '', email: '', notes: '', company_url: '', accept_terms: false };
+  form = { first_name: '', last_name: '', phone: '', email: '', notes: '', company_url: '', accept_terms: false,
+    whatsapp_opt_in: false };
   private slug = '';
   private idemKey = crypto.randomUUID();
   private turnstileDrawn = false;
@@ -358,6 +368,7 @@ export class PublicBookingComponent implements OnInit {
         ...(f.last_name.trim() ? { last_name: f.last_name.trim() } : {}) },
       ...(f.notes.trim() ? { notes: f.notes.trim() } : {}),
       form_token: p.form_token, accept_terms: true,
+      ...(f.whatsapp_opt_in && p.notifications?.whatsapp ? { whatsapp_opt_in: true } : {}),
       ...(this.turnstileToken() ? { turnstile_token: this.turnstileToken() } : {}),
       ...(f.company_url ? { company_url: f.company_url } : {}),
     }, this.idemKey).pipe(finalize(() => this.sending.set(false))).subscribe({

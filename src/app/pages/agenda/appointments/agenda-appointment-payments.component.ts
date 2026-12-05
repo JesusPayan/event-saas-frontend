@@ -17,6 +17,7 @@ const MANUAL_METHODS: ManualPaymentMethod[] = ['cash', 'card', 'transfer', 'othe
  */
 @Component({
   selector: 'app-agenda-appointment-payments',
+  host: { class: 'block' },
   standalone: true,
   imports: [FormsModule],
   template: `

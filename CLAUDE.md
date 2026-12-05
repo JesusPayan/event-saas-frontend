@@ -82,6 +82,10 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
   caja) y `pages/public-booking/public-deposit.component`; saldo, anticipo y totales los calcula el servidor. El enlace
   de pago abre en otra pestaña (`noopener`) para no perder el enlace privado; la cita solo se confirma cuando el servidor
   verifica el pago con Mercado Pago. El slug `pago` está reservado (`/reservar/pago`).
+  Avisos (AGENDA-NOTIF-01): en `AgendaAppointmentsService` y `AgendaPublicService` (no crear otro servicio);
+  `pages/agenda/notifications` («Avisos a clientes») y `agenda-appointment-notifications.component` (tarjeta en la cita).
+  Los envía el servidor; el frontend nunca muestra el cuerpo del aviso. La casilla de WhatsApp del portal nunca va
+  premarcada y solo aparece si `notifications.whatsapp` es verdadero.
 - Las plantillas de Angular no aceptan funciones flecha en bindings: usa métodos del componente.
 - Textos de interfaz en español de México.
 
@@ -89,7 +93,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 128 pruebas (con AGENDA-PAYMENTS-01)
+npm test               # 134 pruebas (con AGENDA-NOTIF-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de

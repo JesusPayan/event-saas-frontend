@@ -49,6 +49,8 @@ export interface PublicPage {
   branches: PublicBranch[]; form_token: string; turnstile_site_key: string | null;
   privacy: { url: string | null; text: string | null };
   policy: { text: string | null; cancel_notice_minutes: number; max_online_reschedules: number };
+  /** AGENDA-NOTIF-01: confirmación por correo y si se ofrece aceptar avisos por WhatsApp. */
+  notifications?: { mail: boolean; whatsapp: boolean };
 }
 
 export interface PublicSlotProfessional {
@@ -74,6 +76,8 @@ export interface PublicBooking {
     max_online_reschedules: number; accepted_at: string | null } | null;
   /** AGENDA-PAYMENTS-01: anticipo (null si el servicio no lo pide). `offline` = se paga en el negocio. */
   payment: PublicPayment | null;
+  /** AGENDA-NOTIF-01 */
+  notifications?: { mail: boolean; whatsapp_available: boolean; whatsapp_opt_in: boolean };
 }
 
 export interface PublicPayment {
@@ -85,6 +89,7 @@ export interface PublicBookingRequest {
   branch_id: number; service_id: number; variant_id?: number; professional_id?: number; start_at: string;
   client: { first_name: string; last_name?: string; phone: string; email: string };
   notes?: string; form_token: string; turnstile_token?: string; company_url?: string; accept_terms: true;
+  whatsapp_opt_in?: boolean;
 }
 
 export interface PublicBookingResult { booking: PublicBooking; manage_token: string; manage_url: string; }
@@ -104,6 +109,7 @@ export const PUBLIC_STATUS_LABELS: Record<string, string> = {
 };
 
 export const PUBLIC_BOOKING_ERRORS: Record<string, string> = {
+  whatsapp_unavailable: 'Los avisos por WhatsApp no están disponibles en este momento.',
   ...AVAILABILITY_ERRORS,
   invalid_days: 'Consulta de 1 a 7 días.',
   invalid_slug: 'La dirección solo admite minúsculas, números y guiones (3 a 60 caracteres, sin «--»).',
@@ -204,6 +210,11 @@ export class AgendaPublicService {
   /** AGENDA-PAYMENTS-01: enlace vigente para pagar el anticipo (lo crea si hace falta). */
   pay(token: string): Observable<PublicBooking> {
     return this.http.post<PublicBooking>('/api/v1/public/agenda/manage/pay', { token });
+  }
+
+  /** AGENDA-NOTIF-01: aceptar o retirar los avisos de la cita por WhatsApp. */
+  setWhatsapp(token: string, whatsapp: boolean): Observable<PublicBooking> {
+    return this.http.post<PublicBooking>('/api/v1/public/agenda/manage/notifications', { token, whatsapp });
   }
 
   reschedule(token: string, startAt: string, professionalId?: number | null): Observable<PublicBooking> {

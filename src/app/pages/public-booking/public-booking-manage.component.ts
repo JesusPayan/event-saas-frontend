@@ -61,6 +61,19 @@ const DAYS = 7;
       <app-public-deposit [payment]="b.payment" [businessName]="b.business_name" [timezone]="b.timezone" [busy]="busy()"
         (pay)="payDeposit()" (refresh)="refresh()" />
 
+      @if (b.notifications?.whatsapp_available || b.notifications?.whatsapp_opt_in) {
+        <section class="card space-y-2 text-sm text-slate-700" aria-labelledby="pm-notices">
+          <h2 id="pm-notices" class="text-base font-semibold text-slate-900">Avisos por WhatsApp</h2>
+          @if (b.notifications?.whatsapp_opt_in) {
+            <p>Recibes la confirmación y los recordatorios de esta cita por WhatsApp.</p>
+            <button type="button" class="btn-secondary min-h-11 w-full sm:w-auto" [disabled]="busy()" (click)="setWhatsapp(false)">Ya no quiero avisos por WhatsApp</button>
+          } @else {
+            <p>¿Quieres recibir los recordatorios de esta cita por WhatsApp?</p>
+            <button type="button" class="btn-secondary min-h-11 w-full sm:w-auto" [disabled]="busy()" (click)="setWhatsapp(true)">Sí, avisarme por WhatsApp</button>
+          }
+        </section>
+      }
+
       @if (b.policy; as pol) {
         <section class="card space-y-2 text-sm text-slate-700" aria-labelledby="pm-policy">
           <h2 id="pm-policy" class="text-base font-semibold text-slate-900">Política de tu cita</h2>
@@ -234,6 +247,19 @@ export class PublicBookingManageComponent implements OnInit, OnDestroy {
     this.busy.set(true);
     this.api.view(this.token).pipe(finalize(() => this.busy.set(false))).subscribe({
       next: b => { this.booking.set(b); if (b.payment?.status === 'paid') this.notice.set('Recibimos tu anticipo.'); },
+      error: e => this.error.set(publicErrorMessage(e)),
+    });
+  }
+
+  /** AGENDA-NOTIF-01: aceptar o retirar los avisos de esta cita por WhatsApp. */
+  setWhatsapp(value: boolean): void {
+    this.busy.set(true);
+    this.error.set(null);
+    this.api.setWhatsapp(this.token, value).pipe(finalize(() => this.busy.set(false))).subscribe({
+      next: b => {
+        this.booking.set(b);
+        this.notice.set(value ? 'Listo: te avisaremos por WhatsApp.' : 'Listo: ya no te enviaremos avisos por WhatsApp.');
+      },
       error: e => this.error.set(publicErrorMessage(e)),
     });
   }

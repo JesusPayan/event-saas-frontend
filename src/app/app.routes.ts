@@ -341,6 +341,13 @@ export const routes: Routes = [
         canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
       },
       {
+        // AGENDA-NOTIF-01: avisos a clientes (correo, recordatorios y WhatsApp)
+        path: 'agenda/settings/notifications',
+        loadComponent: () => import('./pages/agenda/notifications/agenda-notification-settings.component')
+          .then(m => m.AgendaNotificationSettingsComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
         path: 'agenda/settings/terminology',
         loadComponent: () => import('./pages/agenda/agenda-terminology/agenda-terminology.component')
           .then(m => m.AgendaTerminologyComponent),

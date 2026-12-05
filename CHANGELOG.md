@@ -102,6 +102,17 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   otra pestaña, «Ya pagué: actualizar», pagado o en revisión; la confirmación dice «Tu horario está apartado» mientras
   falta el pago. Regreso de Mercado Pago en `/reservar/pago` (antes de `/reservar/:slug`).
   `tests/agenda-payments01.test.mjs` (6 pruebas).
+- **Avisos a clientes** (AGENDA-NOTIF-01, Sprint 11; requiere el backend con AGENDA-NOTIF-01): página «Avisos a
+  clientes» (`/agenda/settings/notifications`, también en el menú) para encender el correo, los recordatorios de 24 h y
+  2 h, WhatsApp (solo si la plataforma lo ofrece) y un mensaje adicional de hasta 300 caracteres; editar exige
+  `agenda.settings.manage`. Tarjeta «Avisos al cliente» en el detalle de la cita con cada aviso, canal, destinatario
+  enmascarado y estado (enviado, omitido con motivo, en cola, fallido) y «Reenviar datos de la cita» (`agenda.update`).
+  El portal ofrece la casilla de WhatsApp (nunca premarcada) solo si el negocio lo ofrece e informa los avisos por
+  correo; «Mi cita» permite activar o dejar de recibir avisos por WhatsApp. `tests/agenda-notif01.test.mjs`
+  (6 pruebas).
+
+### Corregido
+- Las tarjetas «Cobros» y «Avisos al cliente» del detalle de la cita se muestran como bloque (sin quedar pegadas).
 
 ### Cambiado
 - `tests/suite.test.mjs`: el inicio de Agenda ya puede enlazar a servicios y profesionales; sigue prohibido enlazar a
