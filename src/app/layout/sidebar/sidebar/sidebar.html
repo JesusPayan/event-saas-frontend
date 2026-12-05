@@ -74,6 +74,12 @@
       <lucide-icon [img]="icons.events" [size]="18" />
       <span>Citas</span>
     </a>
+    @if (auth.hasPermission('agenda.reports.read')) {
+    <a routerLink="/agenda/payments" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.finance" [size]="18" />
+      <span>Cobros</span>
+    </a>
+    }
     @if (auth.hasPermission('agenda.customers.read')) {
     <a routerLink="/agenda/clients" routerLinkActive="active" (click)="closeMobile()">
       <lucide-icon [img]="icons.clients" [size]="18" />

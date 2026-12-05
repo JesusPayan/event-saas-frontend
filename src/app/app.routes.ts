@@ -310,6 +310,11 @@ export const routes: Routes = [
         canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
       },
       {
+        path: 'agenda/payments',
+        loadComponent: () => import('./pages/agenda/payments/agenda-payments-report.component').then(m => m.AgendaPaymentsReportComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.reports.read')]
+      },
+      {
         path: 'agenda/clients',
         loadComponent: () => import('./pages/agenda/clients/agenda-clients.component').then(m => m.AgendaClientsComponent),
         canActivate: [appGuard('agenda'), permissionGuard('agenda.customers.read')]
@@ -725,6 +730,13 @@ export const routes: Routes = [
   },
   // AGENDA-PUBLIC-01: portal público de reservas y «Mi cita» (el token viaja en el #fragmento). `cita` va antes que
   // `:slug` (el servidor reserva ese slug).
+  {
+    // AGENDA-PAYMENTS-01: regreso de Mercado Pago tras pagar un anticipo (el servidor reserva el slug «pago»).
+    path: 'reservar/pago',
+    loadComponent: () => import('./pages/public-payment/public-payment-result.component')
+      .then(m => m.PublicPaymentResultComponent),
+    data: { agenda: true }
+  },
   {
     path: 'reservar/cita',
     loadComponent: () => import('./pages/public-booking/public-booking-manage.component').then(m => m.PublicBookingManageComponent)

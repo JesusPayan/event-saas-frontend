@@ -4,6 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { finalize } from 'rxjs';
 
+import { PublicDepositComponent } from './public-deposit.component';
 import {
   AgendaPublicService, PublicAvailability, PublicBookingResult, PublicBranch, PublicPage, PublicService,
   PUBLIC_STATUS_LABELS, addDays, dayLabel, priceLabel, publicDayReason, rangeLabel, publicErrorMessage, noticeLabel, renderTurnstile, todayIn,
@@ -18,7 +19,7 @@ type Slot = PublicAvailability['days'][number]['slots'][number];
 @Component({
   selector: 'app-public-booking',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, PublicDepositComponent],
   template: `
 <main class="min-h-screen bg-slate-50 px-4 py-8">
   <div class="mx-auto w-full max-w-2xl space-y-5">
@@ -46,8 +47,8 @@ type Slot = PublicAvailability['days'][number]['slots'][number];
       @if (result(); as r) {
         <section class="card space-y-3 p-6" role="status">
           <h2 class="text-lg font-semibold text-slate-900">
-            {{ r.booking.status === 'confirmed' ? '¡Tu cita está confirmada!' : '¡Recibimos tu reserva!' }}</h2>
-          @if (r.booking.status !== 'confirmed') {
+            {{ r.booking.status === 'confirmed' ? '¡Tu cita está confirmada!' : (r.booking.status === 'pending_payment' ? 'Tu horario está apartado' : '¡Recibimos tu reserva!') }}</h2>
+          @if (r.booking.status === 'pending_confirmation') {
             <p class="text-sm text-slate-600">{{ p.business_name }} la confirmará pronto.</p>
           }
           <dl class="grid gap-1 text-sm text-slate-700">
@@ -57,6 +58,9 @@ type Slot = PublicAvailability['days'][number]['slots'][number];
             <div><dt class="inline font-semibold">Dónde:</dt> <dd class="ml-1 inline">{{ r.booking.branch.name }}@if (r.booking.branch.address) { · {{ r.booking.branch.address }} }</dd></div>
             <div><dt class="inline font-semibold">Estado:</dt> <dd class="ml-1 inline">{{ statusLabel(r.booking.status) }}</dd></div>
           </dl>
+          @if (error()) { <div role="alert" class="alert-error">{{ error() }}</div> }
+          <app-public-deposit [payment]="r.booking.payment" [businessName]="p.business_name" [timezone]="r.booking.timezone"
+            [busy]="paying()" (pay)="payDeposit()" (refresh)="refreshBooking()" />
           <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
             <p class="font-semibold">Guarda este enlace privado para ver, cancelar o cambiar tu cita:</p>
             <p class="mt-1 break-all"><a class="underline" [href]="r.manage_url">{{ r.manage_url }}</a></p>
@@ -239,6 +243,7 @@ export class PublicBookingComponent implements OnInit {
   readonly selectedDate = signal('');
   readonly sending = signal(false);
   readonly result = signal<PublicBookingResult | null>(null);
+  readonly paying = signal(false);
   readonly turnstileToken = signal('');
   form = { first_name: '', last_name: '', phone: '', email: '', notes: '', company_url: '', accept_terms: false };
   private slug = '';
@@ -369,6 +374,32 @@ export class PublicBookingComponent implements OnInit {
     this.idemKey = crypto.randomUUID();
     this.form = { ...this.form, notes: '' };
     this.load();
+  }
+
+  /** AGENDA-PAYMENTS-01: pide el enlace del anticipo (si no llegó con la reserva) y lo abre en otra pestaña. */
+  payDeposit(): void {
+    const r = this.result();
+    if (!r) return;
+    const tab = window.open('', '_blank');  // se abre en el clic para que el navegador no la bloquee
+    this.paying.set(true);
+    this.error.set(null);
+    this.api.pay(r.manage_token).pipe(finalize(() => this.paying.set(false))).subscribe({
+      next: b => {
+        this.result.set({ ...r, booking: b });
+        if (b.payment?.checkout_url && tab) { tab.opener = null; tab.location.href = b.payment.checkout_url; } else tab?.close();
+      },
+      error: e => { tab?.close(); this.error.set(publicErrorMessage(e)); },
+    });
+  }
+
+  refreshBooking(): void {
+    const r = this.result();
+    if (!r) return;
+    this.paying.set(true);
+    this.api.view(r.manage_token).pipe(finalize(() => this.paying.set(false))).subscribe({
+      next: b => this.result.set({ ...r, booking: b }),
+      error: e => this.error.set(publicErrorMessage(e)),
+    });
   }
 
   copy(url: string): void { navigator.clipboard?.writeText(url).catch(() => undefined); }

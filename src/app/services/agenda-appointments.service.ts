@@ -33,7 +33,69 @@ export interface Appointment {
   resources?: { id: number; name: string; resource_type: string }[]; history?: AppointmentHistory[];
   // AGENDA-PUBLIC-02: reservas en línea guardan la versión de política y aviso que aceptó el cliente.
   consent?: { policy_version_id: number; accepted_at: string } | null;
+  // AGENDA-PAYMENTS-01: precio, anticipo, cobrado y saldo (solo en detalle).
+  payments?: PaymentSummary;
 }
+
+// ------------------------------------------------------------------------------------- AGENDA-PAYMENTS-01: cobros
+export type PaymentMethod = 'cash' | 'card' | 'transfer' | 'other' | 'mercadopago';
+export type ManualPaymentMethod = Exclude<PaymentMethod, 'mercadopago'>;
+export type PaymentKind = 'deposit' | 'payment';
+
+export interface PaymentSummary {
+  currency: string | null; price: string; deposit_required: string; paid: string; refunded: string; balance: string;
+  pending_review: string; deposit_paid: boolean; fully_paid: boolean;
+}
+
+export interface PaymentRefund {
+  id: number; amount: string; reason: string | null; source: 'manual' | 'mercadopago' | 'provider';
+  created_by: number | null; created_at: string;
+}
+
+export interface AppointmentPayment {
+  id: number; appointment_id: number; kind: PaymentKind; method: PaymentMethod;
+  status: 'pending' | 'confirmed' | 'refunded' | 'cancelled'; amount: string; refunded_amount: string; net_amount: string;
+  currency: string; reference: string | null; notes: string | null; review_reason: string | null;
+  provider_payment_id: string | null; paid_at: string; created_by: number | null; created_at: string;
+  cancelled_at: string | null; cancel_reason: string | null; refunds: PaymentRefund[];
+}
+
+export interface PaymentLink {
+  id: number; appointment_id: number; amount: string; currency: string;
+  status: 'open' | 'paid' | 'cancelled' | 'expired'; checkout_url: string | null; live_mode: boolean;
+  provider_status: string | null; payment_id: number | null; expires_at: string; paid_at: string | null;
+  created_at: string; last_checked_at: string | null;
+}
+
+export interface AppointmentPayments {
+  summary: PaymentSummary; payments: AppointmentPayment[]; links: PaymentLink[]; online_available: boolean;
+}
+
+export interface NewPayment {
+  amount: string; method: ManualPaymentMethod; kind?: PaymentKind; reference?: string; notes?: string;
+}
+
+export interface PaymentsReportItem extends AppointmentPayment {
+  appointment_start_at: string; branch_id: number; service_name: string | null; client_name: string | null;
+}
+
+export interface PaymentsReportTotals {
+  received: string; refunded: string; net: string; pending_review: string; by_method: Record<string, string>;
+}
+
+export interface PaymentsReport {
+  from: string; to: string; timezone: string; items: PaymentsReportItem[]; totals: Record<string, PaymentsReportTotals>;
+}
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  cash: 'Efectivo', card: 'Tarjeta (terminal)', transfer: 'Transferencia', other: 'Otro', mercadopago: 'Mercado Pago (en línea)',
+};
+
+export const PAYMENT_KIND_LABELS: Record<PaymentKind, string> = { deposit: 'Anticipo', payment: 'Pago' };
+
+export const PAYMENT_STATUS_LABELS: Record<AppointmentPayment['status'], string> = {
+  pending: 'Por revisar', confirmed: 'Recibido', refunded: 'Reembolsado', cancelled: 'Anulado',
+};
 
 export interface AppointmentList { from: string; to: string; timezone: string; items: Appointment[]; }
 
@@ -172,6 +234,27 @@ export const APPOINTMENT_ERRORS: Record<string, string> = {
   series_too_long: 'La serie no puede pasar de un año.',
   series_not_found: 'La serie no existe o no pertenece a tu empresa.',
   nothing_to_cancel: 'La serie no tiene citas futuras que se puedan cancelar.',
+  // AGENDA-PAYMENTS-01
+  invalid_amount: 'Captura un importe mayor a cero con hasta 2 decimales.',
+  invalid_payment_method: 'Elige cómo se pagó.',
+  invalid_payment_kind: 'Elige si es anticipo o pago.',
+  invalid_datetime: 'La fecha del pago no es válida.',
+  payment_exceeds_balance: 'El importe es mayor que el saldo pendiente de la cita.',
+  appointment_expired: 'La cita venció; no se pueden registrar cobros.',
+  payment_not_found: 'El cobro no existe o no pertenece a esta cita.',
+  payment_not_cancellable: 'Solo se puede anular un cobro manual recibido y sin reembolsos.',
+  online_payment_not_cancellable: 'Un pago en línea no se anula: reembólsalo.',
+  payment_not_refundable: 'Solo se pueden reembolsar cobros recibidos.',
+  refund_exceeds_payment: 'El reembolso es mayor que lo que queda por reembolsar de ese cobro.',
+  online_refund_unavailable: 'El reembolso en línea no está disponible: hazlo desde tu cuenta de Mercado Pago y luego usa «Revisar en Mercado Pago».',
+  payment_link_not_found: 'El enlace de pago no existe.',
+  not_connected: 'Tu cuenta de Mercado Pago no está conectada.',
+  payment_connection_invalid: 'La conexión con Mercado Pago dejó de ser válida; vuelve a conectarla en Cobros en línea.',
+  payment_provider_rejected: 'Mercado Pago rechazó la operación.',
+  payment_provider_unavailable: 'Mercado Pago no responde; inténtalo en unos minutos.',
+  payment_not_found_at_provider: 'Mercado Pago no encontró ese pago.',
+  branch_not_found: 'La sucursal no existe.',
+  invalid_date: 'La fecha no es válida.',
 };
 
 export function appointmentErrorMessage(e: { error?: { error?: string } } | null | undefined): string {
@@ -255,6 +338,35 @@ export class AgendaAppointmentsService {
   /** Archivos .ics: se descargan con la sesión (token y empresa), no con un enlace público. */
   appointmentIcs(id: number): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/appointments/${id}/ics`, { responseType: 'blob' });
+  }
+
+  payments(appointmentId: number): Observable<AppointmentPayments> {
+    return this.http.get<AppointmentPayments>(`${this.baseUrl}/appointments/${appointmentId}/payments`);
+  }
+
+  recordPayment(appointmentId: number, payload: NewPayment): Observable<AppointmentPayment> {
+    return this.http.post<AppointmentPayment>(`${this.baseUrl}/appointments/${appointmentId}/payments`, payload);
+  }
+
+  cancelPayment(appointmentId: number, paymentId: number, reason: string): Observable<AppointmentPayment> {
+    return this.http.post<AppointmentPayment>(
+      `${this.baseUrl}/appointments/${appointmentId}/payments/${paymentId}/cancel`, { reason });
+  }
+
+  refundPayment(appointmentId: number, paymentId: number, reason: string, amount?: string): Observable<AppointmentPayment> {
+    return this.http.post<AppointmentPayment>(`${this.baseUrl}/appointments/${appointmentId}/payments/${paymentId}/refund`,
+      amount ? { amount, reason } : { reason });
+  }
+
+  syncPaymentLink(linkId: number): Observable<PaymentLink> {
+    return this.http.post<PaymentLink>(`${this.baseUrl}/payment-links/${linkId}/sync`, {});
+  }
+
+  paymentsReport(from: string, to: string, branchId?: number | null, method?: string | null): Observable<PaymentsReport> {
+    let params = new HttpParams().set('from', from).set('to', to);
+    if (branchId) params = params.set('branch_id', String(branchId));
+    if (method) params = params.set('method', method);
+    return this.http.get<PaymentsReport>(`${this.baseUrl}/payments`, { params });
   }
 
   calendarIcs(branchId: number, from: string, to: string, professionalId?: number | null): Observable<Blob> {

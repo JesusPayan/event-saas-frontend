@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
+import { PublicDepositComponent } from './public-deposit.component';
 import {
   AgendaPublicService, PublicAvailability, PublicBooking, PUBLIC_STATUS_LABELS, addDays, dayLabel, noticeLabel,
   priceLabel, publicDayReason, publicErrorMessage, todayIn,
@@ -21,7 +22,7 @@ const DAYS = 7;
 @Component({
   selector: 'app-public-booking-manage',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, PublicDepositComponent],
   template: `
 <main class="min-h-screen bg-slate-50 px-4 py-8">
   <div class="mx-auto w-full max-w-xl space-y-5">
@@ -56,6 +57,9 @@ const DAYS = 7;
           <p class="text-xs text-amber-700">{{ b.policy.max_online_reschedules ? 'Ya usaste los cambios de horario en línea que permite el negocio.' : 'Este negocio no permite cambiar el horario en línea.' }} Para otro cambio, comunícate con {{ b.business_name }}.</p>
         }
       </section>
+
+      <app-public-deposit [payment]="b.payment" [businessName]="b.business_name" [timezone]="b.timezone" [busy]="busy()"
+        (pay)="payDeposit()" (refresh)="refresh()" />
 
       @if (b.policy; as pol) {
         <section class="card space-y-2 text-sm text-slate-700" aria-labelledby="pm-policy">
@@ -209,6 +213,28 @@ export class PublicBookingManageComponent implements OnInit, OnDestroy {
           this.api.view(this.token).subscribe({ next: b => this.booking.set(b) });
         }
       },
+    });
+  }
+
+  /** AGENDA-PAYMENTS-01: abre el pago del anticipo en otra pestaña (este enlace privado sigue abierto). */
+  payDeposit(): void {
+    const tab = window.open('', '_blank');  // se abre en el clic para que el navegador no la bloquee
+    this.busy.set(true);
+    this.error.set(null);
+    this.api.pay(this.token).pipe(finalize(() => this.busy.set(false))).subscribe({
+      next: b => {
+        this.booking.set(b);
+        if (b.payment?.checkout_url && tab) { tab.opener = null; tab.location.href = b.payment.checkout_url; } else tab?.close();
+      },
+      error: e => { tab?.close(); this.error.set(publicErrorMessage(e)); },
+    });
+  }
+
+  refresh(): void {
+    this.busy.set(true);
+    this.api.view(this.token).pipe(finalize(() => this.busy.set(false))).subscribe({
+      next: b => { this.booking.set(b); if (b.payment?.status === 'paid') this.notice.set('Recibimos tu anticipo.'); },
+      error: e => this.error.set(publicErrorMessage(e)),
     });
   }
 

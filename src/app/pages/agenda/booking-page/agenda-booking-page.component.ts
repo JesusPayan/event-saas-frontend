@@ -66,8 +66,28 @@ const NOTICE_OPTIONS = [0, 60, 120, 180, 360, 720, 1440, 2880, 4320, 10080];
         <label class="flex items-start gap-2 text-sm text-slate-700">
           <input type="checkbox" name="auto" class="mt-1" [(ngModel)]="form.auto_confirm" />
           <span><strong>Confirmar automáticamente.</strong> Si no, las reservas en línea llegan como «Pendiente de confirmar».
-            Los servicios con anticipo siempre requieren tu confirmación (el cobro en línea aún no está disponible).</span>
+            Con anticipo en línea, la cita se confirma al pagarse (o queda pendiente de tu confirmación si esta opción está apagada).</span>
         </label>
+        <fieldset class="space-y-3 rounded-lg border border-slate-200 p-4">
+          <legend class="px-1 text-sm font-semibold text-slate-900">Anticipos</legend>
+          <label class="flex items-start gap-2 text-sm text-slate-700">
+            <input type="checkbox" name="online_deposits" class="mt-1" [(ngModel)]="form.online_deposits"
+              [disabled]="!c.online_payments_available && !form.online_deposits" />
+            <span><strong>Cobrar el anticipo en línea</strong> con tu cuenta de Mercado Pago. El horario queda apartado mientras el
+              cliente paga; si no paga a tiempo, se libera.</span>
+          </label>
+          @if (!c.online_payments_available) {
+            <p class="form-hint">No disponible: el cobro en línea debe estar activo en la plataforma y tu cuenta de Mercado Pago conectada
+              (<a routerLink="/settings/payments" class="underline">Cobros en línea</a>). Mientras tanto, los servicios con anticipo
+              llegan como «Pendiente de confirmar» y cobras en tu negocio.</p>
+          }
+          <div>
+            <label class="form-label" for="bp-hold">Tiempo para pagar el anticipo</label>
+            <select id="bp-hold" name="hold" class="form-control max-w-xs" [(ngModel)]="form.deposit_hold_minutes">
+              @for (m of holdOptions; track m) { <option [ngValue]="m">{{ m < 60 ? m + ' minutos' : (m / 60) + (m === 60 ? ' hora' : ' horas') }}</option> }
+            </select>
+          </div>
+        </fieldset>
         <label class="flex items-start gap-2 text-sm text-slate-700">
           <input type="checkbox" name="prices" class="mt-1" [(ngModel)]="form.show_prices" />
           <span><strong>Mostrar precios</strong> de servicios y anticipos.</span>
@@ -144,7 +164,9 @@ export class AgendaBookingPageComponent implements OnInit {
   form = {
     slug: '', headline: '', welcome_text: '', auto_confirm: false, show_prices: true, enabled: false,
     privacy_url: '', privacy_text: '', policy_text: '', cancel_notice_minutes: null as number | null, max_online_reschedules: 2,
+    online_deposits: false, deposit_hold_minutes: 30,
   };
+  holdOptions = [15, 30, 60, 120, 240, 720, 1440];
 
   ngOnInit(): void {
     this.api.getConfig().subscribe({
@@ -158,7 +180,11 @@ export class AgendaBookingPageComponent implements OnInit {
     this.form = { slug: c.slug, headline: c.headline ?? '', welcome_text: c.welcome_text ?? '',
       auto_confirm: c.auto_confirm, show_prices: c.show_prices, enabled: c.enabled,
       privacy_url: c.privacy_url ?? '', privacy_text: c.privacy_text ?? '', policy_text: c.policy_text ?? '',
-      cancel_notice_minutes: c.cancel_notice_minutes, max_online_reschedules: c.max_online_reschedules };
+      cancel_notice_minutes: c.cancel_notice_minutes, max_online_reschedules: c.max_online_reschedules,
+      online_deposits: c.online_deposits, deposit_hold_minutes: c.deposit_hold_minutes };
+    if (!this.holdOptions.includes(c.deposit_hold_minutes)) {
+      this.holdOptions = [...this.holdOptions, c.deposit_hold_minutes].sort((a, b) => a - b);
+    }
     if (c.cancel_notice_minutes !== null && !NOTICE_OPTIONS.includes(c.cancel_notice_minutes)) {
       this.noticeOptions = [...NOTICE_OPTIONS, c.cancel_notice_minutes].sort((a, b) => a - b);
     }
@@ -171,7 +197,9 @@ export class AgendaBookingPageComponent implements OnInit {
       auto_confirm: f.auto_confirm, show_prices: f.show_prices, enabled: f.enabled,
       privacy_url: f.privacy_url.trim() || null, privacy_text: f.privacy_text.trim() || null,
       policy_text: f.policy_text.trim() || null, cancel_notice_minutes: f.cancel_notice_minutes,
-      max_online_reschedules: f.max_online_reschedules,
+      max_online_reschedules: f.max_online_reschedules, deposit_hold_minutes: f.deposit_hold_minutes,
+      // Solo se envía si cambió: encenderlo exige que el cobro en línea esté disponible.
+      ...(f.online_deposits !== this.config()?.online_deposits ? { online_deposits: f.online_deposits } : {}),
     };
     this.saving.set(true);
     this.error.set(null);
