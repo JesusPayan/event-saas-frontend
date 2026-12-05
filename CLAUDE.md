@@ -86,6 +86,8 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
   `pages/agenda/notifications` («Avisos a clientes») y `agenda-appointment-notifications.component` (tarjeta en la cita).
   Los envía el servidor; el frontend nunca muestra el cuerpo del aviso. La casilla de WhatsApp del portal nunca va
   premarcada y solo aparece si `notifications.whatsapp` es verdadero.
+  Tablero (AGENDA-DASH-01): `AgendaDashboardService` y `pages/agenda/dashboard` (dentro del inicio de Agenda con
+  `agenda.reports.read`); indicadores, ocupación y montos vienen del servidor (nunca sumar en el frontend).
 - Las plantillas de Angular no aceptan funciones flecha en bindings: usa métodos del componente.
 - Textos de interfaz en español de México.
 
@@ -93,7 +95,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 134 pruebas (con AGENDA-NOTIF-01)
+npm test               # 140 pruebas (con AGENDA-DASH-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de
