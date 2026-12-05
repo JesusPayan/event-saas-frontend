@@ -70,6 +70,10 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
   Series, clientes e iCalendar (AGENDA-CALENDAR-02): en `AgendaAppointmentsService` (no crear otro servicio);
   `pages/agenda/appointments/agenda-series.component` y `pages/agenda/clients`; los `.ics` se piden como `blob` con la
   sesión y se guardan con `saveBlob` (no hay enlace público).
+  Página pública de reservas (AGENDA-PUBLIC-01): `AgendaPublicService`, `pages/agenda/booking-page` (panel) y
+  `pages/public-booking` (rutas públicas `/reservar/cita` —antes que `/reservar/:slug`— sin guardas). El token de la
+  cita va en el `#fragmento` y en el cuerpo de las peticiones, nunca en la URL de la API; Turnstile se carga solo si el
+  servidor entrega `turnstile_site_key`.
 - Las plantillas de Angular no aceptan funciones flecha en bindings: usa métodos del componente.
 - Textos de interfaz en español de México.
 
@@ -77,7 +81,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 110 pruebas (con AGENDA-CALENDAR-02)
+npm test               # 116 pruebas (con AGENDA-PUBLIC-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de

@@ -73,6 +73,15 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   `agenda.customers.read`) y perfil (`/agenda/clients/:id`) con métricas e historial calculados por el servidor y
   edición de contacto y notas (`agenda.customers.manage`). «Descargar .ics» en el detalle de la cita y «Exportar .ics»
   en el calendario (descarga con la sesión). `tests/agenda-calendar02.test.mjs` (5 pruebas).
+- **Página pública de reservas de EasiAcc Agenda** (AGENDA-PUBLIC-01, Sprint 8; requiere el backend con
+  AGENDA-PUBLIC-01): «Página de reservas» (`/agenda/settings/booking-page`: dirección, publicar, título y mensaje,
+  confirmación automática, mostrar precios, copiar enlace y QR PNG/SVG). Portal público sin sesión (`/reservar/:slug`):
+  sucursal → servicio (y opción) → profesional o «cualquiera» → horarios de 7 en 7 días calculados por el servidor →
+  datos del cliente, con campo trampa, token de formulario, Cloudflare Turnstile si el servidor da la clave e
+  `Idempotency-Key`; confirmación con el enlace privado. «Mi cita» (`/reservar/cita#<token>`): el token va en el
+  `#fragmento` y en el cuerpo de las peticiones; ver, cambiar horario y cancelar según `can_reschedule`/`can_cancel`
+  del servidor. `AgendaPublicService` (`services/agenda-public.service.ts`). `tests/agenda-public01.test.mjs`
+  (6 pruebas).
 
 ### Cambiado
 - `tests/suite.test.mjs`: el inicio de Agenda ya puede enlazar a servicios y profesionales; sigue prohibido enlazar a

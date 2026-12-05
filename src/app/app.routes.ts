@@ -330,6 +330,12 @@ export const routes: Routes = [
         canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
       },
       {
+        // AGENDA-PUBLIC-01: página pública de reservas (configuración y QR)
+        path: 'agenda/settings/booking-page',
+        loadComponent: () => import('./pages/agenda/booking-page/agenda-booking-page.component').then(m => m.AgendaBookingPageComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
         path: 'agenda/settings/terminology',
         loadComponent: () => import('./pages/agenda/agenda-terminology/agenda-terminology.component')
           .then(m => m.AgendaTerminologyComponent),
@@ -716,6 +722,16 @@ export const routes: Routes = [
     path: 'pago/resultado',
     loadComponent: () => import('./pages/public-payment/public-payment-result.component')
       .then(m => m.PublicPaymentResultComponent)
+  },
+  // AGENDA-PUBLIC-01: portal público de reservas y «Mi cita» (el token viaja en el #fragmento). `cita` va antes que
+  // `:slug` (el servidor reserva ese slug).
+  {
+    path: 'reservar/cita',
+    loadComponent: () => import('./pages/public-booking/public-booking-manage.component').then(m => m.PublicBookingManageComponent)
+  },
+  {
+    path: 'reservar/:slug',
+    loadComponent: () => import('./pages/public-booking/public-booking.component').then(m => m.PublicBookingComponent)
   },
   {
     path: 'cotizacion',
