@@ -6,13 +6,16 @@ import { finalize } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { saveBlob } from '../../../services/agenda-appointments.service';
 import {
-  AgendaPublicService, BookingPageConfig, BookingPageUpdate, publicErrorMessage,
+  AgendaPublicService, BookingPageConfig, BookingPageUpdate, noticeLabel, publicErrorMessage,
 } from '../../../services/agenda-public.service';
 
 /**
  * AGENDA-PUBLIC-01: página pública de reservas (dirección, publicar, textos, confirmación automática, precios y QR).
  * Qué se ofrece en línea se decide en cada servicio y profesional («Reserva en línea»); el servidor lo valida todo.
+ * AGENDA-PUBLIC-02: políticas de cancelación y aviso de privacidad del negocio (obligatorio para publicar). El negocio
+ * es responsable de su aviso; EasiAcc no lo redacta.
  */
+const NOTICE_OPTIONS = [0, 60, 120, 180, 360, 720, 1440, 2880, 4320, 10080];
 @Component({
   selector: 'app-agenda-booking-page',
   standalone: true,
@@ -69,6 +72,45 @@ import {
           <input type="checkbox" name="prices" class="mt-1" [(ngModel)]="form.show_prices" />
           <span><strong>Mostrar precios</strong> de servicios y anticipos.</span>
         </label>
+        <fieldset class="space-y-4 rounded-lg border border-slate-200 p-4">
+          <legend class="px-1 text-sm font-semibold text-slate-900">Políticas y privacidad</legend>
+          <div>
+            <label class="form-label" for="bp-notice">Cancelar o cambiar en línea hasta</label>
+            <select id="bp-notice" name="notice" class="form-control max-w-xs" [(ngModel)]="form.cancel_notice_minutes">
+              <option [ngValue]="null">La anticipación mínima de reserva ({{ noticeText(minAdvance(c)) }})</option>
+              @for (m of noticeOptions; track m) { <option [ngValue]="m">{{ noticeText(m) }}</option> }
+            </select>
+            <p class="form-hint">Pasado ese momento, tus clientes deben comunicarse contigo para cambiar o cancelar.</p>
+          </div>
+          <div>
+            <label class="form-label" for="bp-resch">Cambios de horario en línea por cita</label>
+            <select id="bp-resch" name="resch" class="form-control max-w-xs" [(ngModel)]="form.max_online_reschedules">
+              @for (n of rescheduleOptions; track n) { <option [ngValue]="n">{{ n === 0 ? 'Ninguno (solo cancelar)' : n }}</option> }
+            </select>
+            <p class="form-hint">Los cambios que hagas tú desde el panel no cuentan.</p>
+          </div>
+          <div>
+            <label class="form-label" for="bp-policy">Política de cancelación (opcional)</label>
+            <textarea id="bp-policy" name="policy" rows="3" maxlength="3000" class="form-control" [(ngModel)]="form.policy_text"
+              placeholder="Por ejemplo: qué pasa con el anticipo si cancelas tarde o no llegas."></textarea>
+          </div>
+          <div>
+            <label class="form-label" for="bp-privacy-url">Enlace a tu aviso de privacidad</label>
+            <input id="bp-privacy-url" name="privacy_url" type="url" inputmode="url" class="form-control" maxlength="300"
+              placeholder="https://" [(ngModel)]="form.privacy_url" />
+          </div>
+          <div>
+            <label class="form-label" for="bp-privacy-text">…o el texto de tu aviso de privacidad</label>
+            <textarea id="bp-privacy-text" name="privacy_text" rows="5" maxlength="10000" class="form-control" [(ngModel)]="form.privacy_text"></textarea>
+            <p class="form-hint">Tu negocio es el responsable de los datos que tus clientes te dan al reservar; EasiAcc no redacta
+              tu aviso. Te recomendamos que lo revise un especialista.</p>
+          </div>
+          @if (!hasNotice()) {
+            <p class="rounded-md bg-amber-50 p-2 text-sm text-amber-800" role="note">Para publicar la página necesitas un aviso de privacidad (enlace https o texto).</p>
+          }
+          <p class="form-hint">Tus clientes aceptan la política y el aviso al reservar. Cada cita guarda la versión aceptada; si
+            los cambias, las citas ya reservadas conservan la que aceptaron.</p>
+        </fieldset>
         <label class="flex items-start gap-2 text-sm text-slate-700">
           <input type="checkbox" name="enabled" class="mt-1" [(ngModel)]="form.enabled" />
           <span><strong>Publicar la página.</strong> Mientras esté apagada, el enlace muestra «no disponible». Tus clientes
@@ -77,8 +119,7 @@ import {
       </fieldset>
       <p class="text-sm text-slate-500">Qué se ofrece: servicios y profesionales activos con «Reserva en línea», en sucursales activas
         (<a routerLink="/agenda/services" class="underline">Servicios</a>, <a routerLink="/agenda/professionals" class="underline">Profesionales</a>).
-        Horarios según las <a routerLink="/agenda/settings/booking" class="underline">reglas de reserva</a>; tus clientes pueden
-        cancelar o reprogramar hasta la anticipación mínima.</p>
+        Horarios según las <a routerLink="/agenda/settings/booking" class="underline">reglas de reserva</a>.</p>
       @if (canManage()) {
         <div class="flex justify-end"><button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar' }}</button></div>
       }
@@ -98,7 +139,12 @@ export class AgendaBookingPageComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly canManage = computed(() => this.auth.hasPermission('agenda.settings.manage') && !this.auth.delegatedAccess());
-  form = { slug: '', headline: '', welcome_text: '', auto_confirm: false, show_prices: true, enabled: false };
+  noticeOptions = NOTICE_OPTIONS;
+  readonly rescheduleOptions = [0, 1, 2, 3, 4, 5];
+  form = {
+    slug: '', headline: '', welcome_text: '', auto_confirm: false, show_prices: true, enabled: false,
+    privacy_url: '', privacy_text: '', policy_text: '', cancel_notice_minutes: null as number | null, max_online_reschedules: 2,
+  };
 
   ngOnInit(): void {
     this.api.getConfig().subscribe({
@@ -110,7 +156,12 @@ export class AgendaBookingPageComponent implements OnInit {
   private apply(c: BookingPageConfig): void {
     this.config.set(c);
     this.form = { slug: c.slug, headline: c.headline ?? '', welcome_text: c.welcome_text ?? '',
-      auto_confirm: c.auto_confirm, show_prices: c.show_prices, enabled: c.enabled };
+      auto_confirm: c.auto_confirm, show_prices: c.show_prices, enabled: c.enabled,
+      privacy_url: c.privacy_url ?? '', privacy_text: c.privacy_text ?? '', policy_text: c.policy_text ?? '',
+      cancel_notice_minutes: c.cancel_notice_minutes, max_online_reschedules: c.max_online_reschedules };
+    if (c.cancel_notice_minutes !== null && !NOTICE_OPTIONS.includes(c.cancel_notice_minutes)) {
+      this.noticeOptions = [...NOTICE_OPTIONS, c.cancel_notice_minutes].sort((a, b) => a - b);
+    }
   }
 
   save(): void {
@@ -118,6 +169,9 @@ export class AgendaBookingPageComponent implements OnInit {
     const payload: BookingPageUpdate = {
       slug: f.slug.trim().toLowerCase(), headline: f.headline.trim() || null, welcome_text: f.welcome_text.trim() || null,
       auto_confirm: f.auto_confirm, show_prices: f.show_prices, enabled: f.enabled,
+      privacy_url: f.privacy_url.trim() || null, privacy_text: f.privacy_text.trim() || null,
+      policy_text: f.policy_text.trim() || null, cancel_notice_minutes: f.cancel_notice_minutes,
+      max_online_reschedules: f.max_online_reschedules,
     };
     this.saving.set(true);
     this.error.set(null);
@@ -127,6 +181,13 @@ export class AgendaBookingPageComponent implements OnInit {
       error: e => this.error.set(publicErrorMessage(e)),
     });
   }
+
+  hasNotice(): boolean { return !!(this.form.privacy_url.trim() || this.form.privacy_text.trim()); }
+
+  /** Aviso usado cuando no se fija uno propio: la anticipación mínima de las reglas de reserva. */
+  minAdvance(c: BookingPageConfig): number { return c.min_advance_minutes; }
+
+  noticeText(minutes: number): string { return noticeLabel(minutes); }
 
   copy(url: string): void {
     navigator.clipboard?.writeText(url).then(() => this.message.set('Enlace copiado.'), () => undefined);

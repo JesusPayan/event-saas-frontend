@@ -74,6 +74,9 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
   `pages/public-booking` (rutas públicas `/reservar/cita` —antes que `/reservar/:slug`— sin guardas). El token de la
   cita va en el `#fragmento` y en el cuerpo de las peticiones, nunca en la URL de la API; Turnstile se carga solo si el
   servidor entrega `turnstile_site_key`.
+  Políticas y privacidad (AGENDA-PUBLIC-02): el aviso de privacidad es del negocio (EasiAcc no lo redacta); el portal
+  exige la casilla `accept_terms` (nunca premarcada) y «Mi cita» muestra la política aceptada y `reschedules_left`; los
+  límites (aviso previo, cambios de horario) los aplica el servidor.
 - Las plantillas de Angular no aceptan funciones flecha en bindings: usa métodos del componente.
 - Textos de interfaz en español de México.
 
@@ -81,7 +84,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 116 pruebas (con AGENDA-PUBLIC-01)
+npm test               # 122 pruebas (con AGENDA-PUBLIC-02)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de

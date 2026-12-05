@@ -9,11 +9,13 @@ import {
   AgendaAppointmentsService, Appointment, AppointmentHistory, AppointmentStatus, HISTORY_EVENTS, STATUS_BADGES,
   STATUS_LABELS, TRANSITION_ACTIONS, appointmentErrorMessage, saveBlob,
 } from '../../../services/agenda-appointments.service';
+import { AgendaPublicService, PolicyVersion, noticeLabel, publicErrorMessage } from '../../../services/agenda-public.service';
 import { dateTimeLabel, money } from './agenda-appointment-format';
 
 /**
  * AGENDA-BOOKING-02: detalle de cita. Las acciones visibles salen de `allowed_transitions` y `can_reschedule` del
  * servidor; los horarios para reprogramar salen del motor de disponibilidad. El servidor valida todo de nuevo.
+ * AGENDA-PUBLIC-02: en reservas en línea muestra cuándo aceptó el cliente la política y el aviso, y el texto exacto.
  */
 @Component({
   selector: 'app-agenda-appointment-detail',
@@ -67,6 +69,24 @@ import { dateTimeLabel, money } from './agenda-appointment-format';
         <p>@for (r of a.resources ?? []; track r.id) { {{ r.name }}@if (!$last) {, } } @empty { Ninguno }</p></div>
       @if (a.notes) { <div class="sm:col-span-2"><p class="form-label">Notas</p><p class="whitespace-pre-line">{{ a.notes }}</p></div> }
       @if (a.cancel_reason) { <div class="sm:col-span-2"><p class="form-label">Motivo de cancelación</p><p>{{ a.cancel_reason }}</p></div> }
+      @if (a.consent; as c) {
+        <div class="sm:col-span-2"><p class="form-label">Consentimiento</p>
+          <p>Aceptó la política y el aviso de privacidad el {{ when(c.accepted_at, a.timezone) }}.
+            @if (!policy()) { <button type="button" class="font-semibold text-blue-700 underline" (click)="loadPolicy(c.policy_version_id)">Ver lo que aceptó</button> }</p>
+          @if (policy(); as v) {
+            <div class="mt-2 space-y-2 rounded-md bg-slate-50 p-3 text-slate-700">
+              <p>Cambios y cancelaciones en línea hasta {{ noticeText(v.cancel_notice_minutes) }}; cambios de horario en línea: {{ v.max_online_reschedules }}.</p>
+              @if (v.policy_text) { <p class="form-label">Política</p><p class="whitespace-pre-line">{{ v.policy_text }}</p> }
+              @if (v.privacy_url) { <p>Aviso de privacidad: <a class="break-all text-blue-700 underline" [href]="v.privacy_url" target="_blank" rel="noopener noreferrer">{{ v.privacy_url }}</a></p> }
+              @if (v.privacy_text) {
+                <details><summary class="cursor-pointer font-medium">Aviso de privacidad</summary>
+                  <p class="mt-1 whitespace-pre-line">{{ v.privacy_text }}</p></details>
+              }
+              <p class="text-xs text-slate-500">Versión #{{ v.id }} · huella {{ v.content_hash.slice(0, 12) }}…</p>
+            </div>
+          }
+        </div>
+      }
     </div>
 
     @if (statusActions(a).length || canCancel(a) || canReschedule(a)) {
@@ -159,9 +179,11 @@ export class AgendaAppointmentDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(AgendaAppointmentsService);
   private readonly availabilityApi = inject(AgendaAvailabilityService);
+  private readonly publicApi = inject(AgendaPublicService);
   readonly auth = inject(AuthService);
 
   readonly appt = signal<Appointment | null>(null);
+  readonly policy = signal<PolicyVersion | null>(null);
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
   readonly busy = signal(false);
@@ -276,4 +298,12 @@ export class AgendaAppointmentDetailComponent implements OnInit {
   historyLabel(h: AppointmentHistory): string { return HISTORY_EVENTS[h.event] ?? h.event; }
   fmt(value: string | null, a: Appointment): string { return money(value, a.currency); }
   when(iso: string, tz: string): string { return dateTimeLabel(iso, tz); }
+  noticeText(minutes: number): string { return noticeLabel(minutes); }
+
+  loadPolicy(id: number): void {
+    this.publicApi.policyVersion(id).subscribe({
+      next: v => this.policy.set(v),
+      error: e => this.error.set(publicErrorMessage(e)),
+    });
+  }
 }

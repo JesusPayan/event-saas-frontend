@@ -14,10 +14,21 @@ import { Currency } from './agenda-catalog.service';
 export interface BookingPageConfig {
   configured: boolean; slug: string; enabled: boolean; headline: string | null; welcome_text: string | null;
   auto_confirm: boolean; show_prices: boolean; url: string; updated_at: string | null;
+  // AGENDA-PUBLIC-02: políticas y aviso de privacidad del negocio.
+  privacy_url: string | null; privacy_text: string | null; policy_text: string | null;
+  cancel_notice_minutes: number | null; max_online_reschedules: number; effective_cancel_notice_minutes: number;
+  min_advance_minutes: number;
+  has_privacy_notice: boolean;
 }
 
 export type BookingPageUpdate = Partial<Pick<BookingPageConfig,
-  'slug' | 'enabled' | 'headline' | 'welcome_text' | 'auto_confirm' | 'show_prices'>>;
+  'slug' | 'enabled' | 'headline' | 'welcome_text' | 'auto_confirm' | 'show_prices' | 'privacy_url' | 'privacy_text'
+  | 'policy_text' | 'cancel_notice_minutes' | 'max_online_reschedules'>>;
+
+export interface PolicyVersion {
+  id: number; content_hash: string; privacy_url: string | null; privacy_text: string | null; policy_text: string | null;
+  cancel_notice_minutes: number; max_online_reschedules: number; created_at: string;
+}
 
 export interface PublicProfessional { id: number; display_name: string; color: string; }
 export interface PublicVariant { id: number; name: string; duration_minutes: number; price?: string; }
@@ -34,6 +45,8 @@ export interface PublicPage {
   slug: string; business_name: string; headline: string | null; welcome_text: string | null; show_prices: boolean;
   auto_confirm: boolean; min_advance_minutes: number; max_advance_days: number; max_days_per_query: number;
   branches: PublicBranch[]; form_token: string; turnstile_site_key: string | null;
+  privacy: { url: string | null; text: string | null };
+  policy: { text: string | null; cancel_notice_minutes: number; max_online_reschedules: number };
 }
 
 export interface PublicSlotProfessional {
@@ -54,12 +67,15 @@ export interface PublicBooking {
   branch: { name: string; phone: string | null; address: string | null }; business_name: string;
   client_first_name: string | null; can_cancel: boolean; can_reschedule: boolean; self_service_until: string;
   booking_page_slug: string | null; price?: string; deposit_amount?: string; currency?: Currency;
+  reschedules_left: number;
+  policy: { text: string | null; privacy_url: string | null; cancel_notice_minutes: number;
+    max_online_reschedules: number; accepted_at: string | null } | null;
 }
 
 export interface PublicBookingRequest {
   branch_id: number; service_id: number; variant_id?: number; professional_id?: number; start_at: string;
   client: { first_name: string; last_name?: string; phone: string; email: string };
-  notes?: string; form_token: string; turnstile_token?: string; company_url?: string;
+  notes?: string; form_token: string; turnstile_token?: string; company_url?: string; accept_terms: true;
 }
 
 export interface PublicBookingResult { booking: PublicBooking; manage_token: string; manage_url: string; }
@@ -99,6 +115,12 @@ export const PUBLIC_BOOKING_ERRORS: Record<string, string> = {
   invalid_phone: 'Revisa tu teléfono.',
   required_field: 'Completa los campos obligatorios.',
   invalid_start_at: 'Elige un horario.',
+  privacy_notice_required: 'Para publicar la página agrega tu aviso de privacidad (enlace o texto).',
+  invalid_url: 'El enlace debe empezar con https:// y no llevar espacios.',
+  invalid_number: 'Un número está fuera de rango.',
+  terms_not_accepted: 'Para reservar acepta la política y el aviso de privacidad.',
+  reschedule_limit_reached: 'Ya usaste los cambios de horario en línea de esta cita. Comunícate con el negocio.',
+  policy_version_not_found: 'No se encontró la política aceptada.',
   idempotency_key_conflict: 'Ya enviaste esta reserva con otros datos; recarga la página.',
   idempotency_retry_required: 'Tu reserva se está procesando. Inténtalo de nuevo en unos segundos.',
 };
@@ -121,6 +143,10 @@ export class AgendaPublicService {
 
   updateConfig(payload: BookingPageUpdate): Observable<BookingPageConfig> {
     return this.http.put<BookingPageConfig>('/api/v1/agenda/booking-page', payload);
+  }
+
+  policyVersion(id: number): Observable<PolicyVersion> {
+    return this.http.get<PolicyVersion>(`/api/v1/agenda/policy-versions/${id}`);
   }
 
   qr(format: 'png' | 'svg'): Observable<Blob> {
@@ -164,6 +190,14 @@ export class AgendaPublicService {
     return this.http.post<PublicBooking>('/api/v1/public/agenda/manage/reschedule',
       { token, start_at: startAt, ...(professionalId ? { professional_id: professionalId } : {}) });
   }
+}
+
+/** «24 horas antes», «2 días antes», «el inicio de la cita» (aviso previo para cancelar o cambiar en línea). */
+export function noticeLabel(minutes: number): string {
+  if (minutes <= 0) return 'el inicio de la cita';
+  if (minutes % 1440 === 0) return (minutes === 1440 ? '1 día' : `${minutes / 1440} días`) + ' antes';
+  if (minutes % 60 === 0) return (minutes === 60 ? '1 hora' : `${minutes / 60} horas`) + ' antes';
+  return `${minutes} minutos antes`;
 }
 
 /** Fecha local de hoy (YYYY-MM-DD) en una zona IANA. */
