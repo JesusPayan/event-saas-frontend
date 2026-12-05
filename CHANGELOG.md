@@ -110,6 +110,14 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   El portal ofrece la casilla de WhatsApp (nunca premarcada) solo si el negocio lo ofrece e informa los avisos por
   correo; «Mi cita» permite activar o dejar de recibir avisos por WhatsApp. `tests/agenda-notif01.test.mjs`
   (6 pruebas).
+- **Tablero de EasiAcc Agenda** (AGENDA-DASH-01, Sprint 12; requiere el backend con AGENDA-DASH-01): el inicio de
+  Agenda muestra, con `agenda.reports.read`, «Hoy» (citas, próximas, por confirmar y cobros por revisar), indicadores
+  contra el periodo anterior (agendadas, atendidas, ocupación, inasistencia, cancelación, en línea, clientes nuevos y
+  recurrentes), cobrado neto y valor promedio, gráfica de citas por día (con tooltip y vista de tabla), servicios,
+  profesionales y origen; filtros por periodo, sucursal y profesional; exportar citas y cobros a CSV con
+  `agenda.reports.export`. Todos los números los calcula el servidor. Accesos rápidos actualizados (ya no anuncia como
+  «próximamente» funciones que existen). Finanzas enlaza los cobros de citas a su cita. `AgendaDashboardService` y
+  `tests/agenda-dash01.test.mjs` (6 pruebas).
 
 ### Corregido
 - Las tarjetas «Cobros» y «Avisos al cliente» del detalle de la cita se muestran como bloque (sin quedar pegadas).

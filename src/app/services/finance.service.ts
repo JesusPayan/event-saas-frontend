@@ -16,6 +16,8 @@ export interface Movement {
   category: string; category_label: string; description: string; editable: boolean; version?: number;
   event?: { id: number; name: string | null } | null; contract?: { id: number; number: string } | null;
   tenant?: { id: number; name: string } | null;
+  /** AGENDA-DASH-01: cobros y reembolsos de citas de EasiAcc Agenda. */
+  appointment?: { id: number; service_name: string | null } | null;
   original?: { source: string; source_id: number; provider_payment_id?: string } | null;
   provider_payment_id?: string; reference?: string | null;
 }

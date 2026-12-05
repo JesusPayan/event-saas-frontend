@@ -296,6 +296,9 @@ export const APPOINTMENT_ERRORS: Record<string, string> = {
   notifications_disabled: 'Los avisos a clientes están apagados; actívalos en «Avisos a clientes».',
   resend_limit_reached: 'Ya se reenviaron los datos 3 veces hoy.',
   field_too_long: 'El texto es demasiado largo.',
+  // AGENDA-DASH-01
+  professional_not_found: 'El profesional no existe.',
+  export_too_large: 'Hay demasiadas filas para exportar (máximo 5,000); acorta el periodo.',
 };
 
 export function appointmentErrorMessage(e: { error?: { error?: string } } | null | undefined): string {
