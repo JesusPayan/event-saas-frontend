@@ -95,6 +95,44 @@ export const SUBSCRIPTION_STATUS_CLASSES: Partial<Record<string, string>> = {
   expired: 'bg-red-100 text-red-800',
 };
 
+// ---- AGENDA-BILLING-01: planes administrables (plataforma) ----
+export type ProductCode = 'events' | 'agenda';
+export interface FeatureDef { code: string; kind: 'counted' | 'switch'; label: string; }
+export interface AdminPlan {
+  id: number; code: string; name: string; description: string | null; product_code: ProductCode; active: boolean;
+  created_at: string | null; is_free_tier: boolean; active_subscriptions: number; total_subscriptions: number;
+  entitlements_locked: boolean; prices: PlanPrice[]; entitlements: PlanEntitlement[];
+}
+export interface AdminPlansResponse { items: AdminPlan[]; features: Record<ProductCode, FeatureDef[]>; }
+
+// ---- CFDI-01: datos fiscales y facturas ----
+export interface FiscalProfile {
+  rfc: string; legal_name: string; tax_regime: string; postal_code: string; cfdi_use: string; email: string | null;
+  person_type?: 'fisica' | 'moral'; updated_at?: string | null;
+}
+export interface SatCatalogs {
+  tax_regimes: { code: string; name: string; fisica: boolean; moral: boolean }[];
+  cfdi_uses: { code: string; name: string; regimes: string[] }[];
+}
+export interface FiscalProfileResponse { profile: FiscalProfile | null; invoicing_enabled: boolean; catalogs: SatCatalogs; }
+export interface BillingInvoice {
+  id: number; product_code: string; status: string; status_reason: string | null; amount: string; currency: string;
+  description: string; uuid: string | null; test_mode: boolean; review_reason: string | null;
+  stamped_at: string | null; canceled_at: string | null; created_at: string | null;
+  tenant_id?: number; mp_payment_id?: number; provider?: string | null; attempts?: number; last_error?: string | null;
+  next_attempt_at?: string | null; recipient_rfc?: string | null;
+}
+export interface CfdiStatus { flag_enabled: boolean; provider: string; issuer_configured: boolean; missing_config: string[]; }
+
+export const INVOICE_STATUS_LABELS: Partial<Record<string, string>> = {
+  pending: 'En cola',
+  needs_fiscal_data: 'Faltan datos fiscales',
+  stamping: 'Timbrando',
+  stamped: 'Timbrada',
+  failed: 'Con error',
+  canceled: 'Cancelada',
+};
+
 /** Precios y conceptos siempre vienen del backend (MySQL); Angular nunca envía importes. */
 @Injectable({ providedIn: 'root' })
 export class BillingService {
@@ -137,6 +175,43 @@ export class BillingService {
   }
   tenantAudits(tenantId: number) {
     return this.http.get<{ items: OperatorAudit[] }>(`${this.base}/admin/tenants/${tenantId}/audits`);
+  }
+  // ---- AGENDA-BILLING-01: planes (dueño de plataforma) ----
+  adminPlans(product: ProductCode | '' = '') {
+    const params = product ? new HttpParams().set('product', product) : undefined;
+    return this.http.get<AdminPlansResponse>(`${this.base}/admin/plans`, { params });
+  }
+  createPlan(body: { code: string; name: string; description: string | null; product_code: ProductCode }) {
+    return this.http.post<{ plan: AdminPlan }>(`${this.base}/admin/plans`, body);
+  }
+  updatePlan(id: number, body: { name?: string; description?: string | null; active?: boolean }) {
+    return this.http.patch<{ plan: AdminPlan }>(`${this.base}/admin/plans/${id}`, body);
+  }
+  setPlanEntitlements(id: number, entitlements: Record<string, number | null>) {
+    return this.http.put<{ plan: AdminPlan; changed: string[] }>(`${this.base}/admin/plans/${id}/entitlements`, { entitlements });
+  }
+  /** Primer precio de una moneda y periodicidad; lo captura el dueño (los cambios van por reprice). */
+  addPlanPrice(id: number, body: { currency: string; billing_interval: BillingInterval; amount: string }) {
+    return this.http.post<{ plan: AdminPlan }>(`${this.base}/admin/plans/${id}/prices`, body);
+  }
+
+  // ---- CFDI-01 ----
+  fiscalProfile() { return this.http.get<FiscalProfileResponse>(`${this.base}/fiscal-profile`); }
+  saveFiscalProfile(body: FiscalProfile) {
+    return this.http.put<{ profile: FiscalProfile; changed: string[] }>(`${this.base}/fiscal-profile`, body);
+  }
+  invoices(page = 1) {
+    return this.http.get<Page<BillingInvoice>>(`${this.base}/invoices`, {
+      params: new HttpParams().set('page', page).set('page_size', 20),
+    });
+  }
+  adminInvoices(page: number, status: string) {
+    let params = new HttpParams().set('page', page).set('page_size', 20);
+    if (status) params = params.set('status', status);
+    return this.http.get<Page<BillingInvoice> & { status: CfdiStatus }>(`${this.base}/admin/invoices`, { params });
+  }
+  retryInvoice(id: number) {
+    return this.http.post<{ invoice: BillingInvoice }>(`${this.base}/admin/invoices/${id}/retry`, {});
   }
   reconciliationIssues() {
     return this.http.get<{ items: ReconciliationIssue[] }>(`${this.base}/admin/reconciliation-issues`);

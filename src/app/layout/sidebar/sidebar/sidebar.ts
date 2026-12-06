@@ -22,6 +22,8 @@ import { appForUrl } from '../../../core/suite';
 import {
   LucideAngularModule,
   LayoutDashboard,
+  Layers,
+  Receipt,
   Users,
   CalendarDays,
   Calendar,
@@ -138,6 +140,8 @@ export class SidebarComponent implements OnDestroy {
     organizations: Building2,
     subscription: CreditCard,
     prices: BadgeDollarSign,
+    plans: Layers,
+    invoices: Receipt,
     businessTypes: Briefcase,
     modules: Puzzle,
     categories: FolderTree,

@@ -142,6 +142,22 @@ export const routes: Routes = [
             .then(m => m.BillingAdminSubscriptionsComponent),
         canActivate: [platformGuard('platform.billing.operate')]
       },
+      {
+        // AGENDA-BILLING-01: planes de Events y Agenda (límites y primer precio).
+        path: 'plans',
+        loadComponent: () =>
+          import('./pages/billing/billing-admin-plans/billing-admin-plans.component')
+            .then(m => m.BillingAdminPlansComponent),
+        canActivate: [platformGuard('platform.plans.manage')]
+      },
+      {
+        // CFDI-01: facturas de los cobros de EasiAcc.
+        path: 'invoices',
+        loadComponent: () =>
+          import('./pages/billing/billing-admin-invoices/billing-admin-invoices.component')
+            .then(m => m.BillingAdminInvoicesComponent),
+        canActivate: [platformGuard('platform.billing.operate')]
+      },
     ]
   },
   {
@@ -708,6 +724,14 @@ export const routes: Routes = [
           import('./pages/billing/billing-subscription/billing-subscription.component')
             .then(m => m.BillingSubscriptionComponent),
         canActivate: [permissionGuard('tenant.read')]
+      },
+      {
+        // CFDI-01: datos fiscales de la empresa y sus facturas.
+        path: 'billing/fiscal',
+        loadComponent: () =>
+          import('./pages/billing/billing-fiscal/billing-fiscal.component')
+            .then(m => m.BillingFiscalComponent),
+        canActivate: [permissionGuard('billing.manage')]
       },
       {
         path: 'billing/return',
