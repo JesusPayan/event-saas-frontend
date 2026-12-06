@@ -88,6 +88,9 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
   premarcada y solo aparece si `notifications.whatsapp` es verdadero.
   Tablero (AGENDA-DASH-01): `AgendaDashboardService` y `pages/agenda/dashboard` (dentro del inicio de Agenda con
   `agenda.reports.read`); indicadores, ocupación y montos vienen del servidor (nunca sumar en el frontend).
+- **Planes y facturación (AGENDA-BILLING-01)**: en `BillingService` (no crear otro servicio); `/platform/plans`,
+  `/platform/invoices` y `/billing/fiscal` (`billing.manage`). Nunca precargar importes ni catálogos del SAT en el
+  frontend: los da el servidor. Las facturas de prueba (`test_mode`) se marcan sin validez fiscal.
 - Las plantillas de Angular no aceptan funciones flecha en bindings: usa métodos del componente.
 - Textos de interfaz en español de México.
 
@@ -95,7 +98,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 140 pruebas (con AGENDA-DASH-01)
+npm test               # 145 pruebas (con AGENDA-BILLING-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de

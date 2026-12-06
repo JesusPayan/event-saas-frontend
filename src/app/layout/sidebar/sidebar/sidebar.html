@@ -286,6 +286,9 @@
       @if (showSubscription()) {
       <a routerLink="/billing/subscription" routerLinkActive="active" (click)="closeMobile()">Mi suscripción</a>
       }
+      @if (showSubscription() && auth.hasPermission('billing.manage')) {
+      <a routerLink="/billing/fiscal" routerLinkActive="active" (click)="closeMobile()">Datos de facturación</a>
+      }
     </div>
     }
     }
@@ -326,6 +329,14 @@
       @if (auth.hasPlatformPermission('platform.plans.manage')) {
       <a routerLink="/platform/prices" routerLinkActive="active" (click)="closeMobile()">
         @if (!hasTenant()) { <lucide-icon [img]="icons.prices" [size]="18" /> } <span>Precios de planes</span></a>
+      }
+      @if (auth.hasPlatformPermission('platform.plans.manage')) {
+      <a routerLink="/platform/plans" routerLinkActive="active" (click)="closeMobile()">
+        @if (!hasTenant()) { <lucide-icon [img]="icons.plans" [size]="18" /> } <span>Planes</span></a>
+      }
+      @if (auth.hasPlatformPermission('platform.billing.operate')) {
+      <a routerLink="/platform/invoices" routerLinkActive="active" (click)="closeMobile()">
+        @if (!hasTenant()) { <lucide-icon [img]="icons.invoices" [size]="18" /> } <span>Facturas (CFDI)</span></a>
       }
       @if (auth.hasPlatformPermission('platform.catalog.manage')) {
       <a routerLink="/platform/business-types" routerLinkActive="active" (click)="closeMobile()">

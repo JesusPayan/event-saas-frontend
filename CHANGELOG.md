@@ -118,6 +118,13 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   `agenda.reports.export`. Todos los números los calcula el servidor. Accesos rápidos actualizados (ya no anuncia como
   «próximamente» funciones que existen). Finanzas enlaza los cobros de citas a su cita. `AgendaDashboardService` y
   `tests/agenda-dash01.test.mjs` (6 pruebas).
+- **Planes y facturación** (AGENDA-BILLING-01, Sprint 13; requiere el backend con AGENDA-BILLING-01): página de
+  plataforma «Planes» (`/platform/plans`, `platform.plans.manage`) para crear planes de Events o Agenda (inactivos y sin
+  precio), capturar sus límites y su primer precio y activarlos o desactivarlos, sin importes precargados; «Facturas
+  (CFDI)» (`/platform/invoices`, `platform.billing.operate`) con el estado de la configuración (sin valores del
+  emisor), filtros y reintento de fallidas; y para la empresa «Datos de facturación» (`/billing/fiscal`,
+  `billing.manage`) con RFC, régimen y uso del CFDI de los catálogos del servidor y la lista de sus facturas (las de
+  prueba se marcan sin validez fiscal). `tests/agenda-billing01.test.mjs` (5 pruebas).
 
 ### Corregido
 - Las tarjetas «Cobros» y «Avisos al cliente» del detalle de la cita se muestran como bloque (sin quedar pegadas).
