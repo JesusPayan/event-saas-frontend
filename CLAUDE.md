@@ -96,6 +96,8 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 - **Planes y facturación (AGENDA-BILLING-01)**: en `BillingService` (no crear otro servicio); `/platform/plans`,
   `/platform/invoices` y `/billing/fiscal` (`billing.manage`). Nunca precargar importes ni catálogos del SAT en el
   frontend: los da el servidor. Las facturas de prueba (`test_mode`) se marcan sin validez fiscal.
+- **PWA (AGENDA-PWA-01)**: `public/sw.js` solo guarda `/offline.html` y su ícono; nunca agregues caché de la API ni del
+  código de la app (una versión nueva quedaría atrapada). Se registra en `core/pwa.ts` solo en producción. Ver `docs/PWA.md`.
 - Las plantillas de Angular no aceptan funciones flecha en bindings: usa métodos del componente.
 - Textos de interfaz en español de México.
 

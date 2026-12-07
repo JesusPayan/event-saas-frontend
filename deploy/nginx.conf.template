@@ -61,6 +61,20 @@ server {
         proxy_set_header Host $host;
     }
 
+    # AGENDA-PWA-01: el service worker y el manifest nunca se guardan en caché (si no, una versión nueva tardaría en
+    # llegar). Debe ir antes de la regla de .js con caché larga.
+    location = /sw.js {
+        add_header Cache-Control "no-cache";
+        include /etc/nginx/snippets/security-headers.conf;
+        try_files $uri =404;
+    }
+    location = /site.webmanifest {
+        add_header Cache-Control "no-cache";
+        default_type application/manifest+json;
+        include /etc/nginx/snippets/security-headers.conf;
+        try_files $uri =404;
+    }
+
     # Archivos con hash: caché larga.
     location ~* \.(?:js|css|woff2?|svg|png|jpg|ico)$ {
         expires 1y;
