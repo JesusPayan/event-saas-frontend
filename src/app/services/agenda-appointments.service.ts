@@ -301,9 +301,67 @@ export const APPOINTMENT_ERRORS: Record<string, string> = {
   export_too_large: 'Hay demasiadas filas para exportar (máximo 5,000); acorta el periodo.',
 };
 
+// ------------------------------------------------------------------------------- AGENDA-WAITLIST-01: lista de espera
+export type WaitlistStatus = 'waiting' | 'booked' | 'canceled' | 'expired';
+
+export const WAITLIST_STATUS_LABELS: Record<WaitlistStatus, string> = {
+  waiting: 'En espera', booked: 'Agendada', canceled: 'Retirada', expired: 'Vencida',
+};
+
+export const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+export interface WaitlistEntry {
+  id: number; status: WaitlistStatus;
+  branch: { id: number; name: string; timezone: string };
+  service: { id: number; name: string } | null; variant: { id: number; name: string } | null;
+  professional: { id: number; display_name: string } | null; client: AppointmentClient | null;
+  date_from: string; date_to: string; time_from: string | null; time_to: string | null; weekdays: number[] | null;
+  notes: string | null; appointment_id: number | null; contacted_at: string | null; close_reason: string | null;
+  closed_at: string | null; created_at: string;
+}
+
+export interface WaitlistWindow {
+  date_from: string; date_to: string; time_from?: string | null; time_to?: string | null; weekdays?: number[] | null;
+  notes?: string | null; professional_id?: number | null;
+}
+
+export interface NewWaitlistEntry extends WaitlistWindow {
+  branch_id: number; service_id: number; variant_id?: number | null;
+  client_id?: number; client?: { first_name: string; last_name?: string; phone?: string; email?: string };
+}
+
+export interface WaitlistSlot {
+  start_at: string; start_local: string;
+  professionals: { id: number; display_name: string; color: string; duration_minutes: number; end_local: string }[];
+}
+
+export interface WaitlistMatches {
+  entry_id: number; timezone: string; from: string; to?: string; more?: boolean;
+  days: { date: string; slots: WaitlistSlot[] }[];
+}
+
+export interface WaitlistCandidates { appointment_id: number; slot_free: boolean; items: WaitlistEntry[]; }
+
+export const WAITLIST_ERRORS: Record<string, string> = {
+  waitlist_entry_not_found: 'La entrada no existe o no pertenece a tu empresa.',
+  waitlist_entry_closed: 'La entrada ya no está en espera; recarga la lista.',
+  waitlist_duplicate: 'Ese cliente ya está en espera de este servicio en esta sucursal.',
+  waitlist_limit_reached: 'El cliente ya tiene 10 entradas en espera.',
+  outside_waitlist_window: 'El horario está fuera de las fechas u horas que pidió el cliente.',
+  professional_mismatch: 'El cliente pidió otro profesional.',
+  professional_not_eligible: 'Ese profesional no ofrece el servicio en la sucursal.',
+  invalid_range: 'La fecha final debe ser igual o posterior a la inicial.',
+  range_too_long: 'El rango puede ser de hasta 90 días.',
+  date_in_past: 'El rango ya terminó; elige fechas futuras.',
+  invalid_time: 'Usa horas en formato 24 h (HH:MM).',
+  invalid_time_range: 'La hora final debe ser posterior a la inicial.',
+  invalid_weekdays: 'Elige al menos un día.',
+  invalid_date: 'Fecha no válida.',
+};
+
 export function appointmentErrorMessage(e: { error?: { error?: string } } | null | undefined): string {
   const code = e?.error?.error;
-  return (code && APPOINTMENT_ERRORS[code]) || 'No se pudo completar la operación. Inténtalo de nuevo.';
+  return (code && (APPOINTMENT_ERRORS[code] ?? WAITLIST_ERRORS[code])) || 'No se pudo completar la operación. Inténtalo de nuevo.';
 }
 
 @Injectable({ providedIn: 'root' })
@@ -429,6 +487,46 @@ export class AgendaAppointmentsService {
   resendNotification(appointmentId: number): Observable<{ notifications: AppointmentNotification[] }> {
     return this.http.post<{ notifications: AppointmentNotification[] }>(
       `${this.baseUrl}/appointments/${appointmentId}/notifications/resend`, {});
+  }
+
+  // AGENDA-WAITLIST-01: lista de espera (el servidor calcula qué horarios encajan y agenda con el mismo motor).
+  waitlist(status: WaitlistStatus | 'all' = 'waiting', filters: { branchId?: number | null; q?: string } = {}):
+    Observable<{ items: WaitlistEntry[]; truncated: boolean }> {
+    let params = new HttpParams().set('status', status);
+    if (filters.branchId) params = params.set('branch_id', String(filters.branchId));
+    if (filters.q?.trim()) params = params.set('q', filters.q.trim());
+    return this.http.get<{ items: WaitlistEntry[]; truncated: boolean }>(`${this.baseUrl}/waitlist`, { params });
+  }
+
+  addToWaitlist(payload: NewWaitlistEntry): Observable<WaitlistEntry> {
+    return this.http.post<WaitlistEntry>(`${this.baseUrl}/waitlist`, payload);
+  }
+
+  updateWaitlist(id: number, payload: Partial<WaitlistWindow>): Observable<WaitlistEntry> {
+    return this.http.patch<WaitlistEntry>(`${this.baseUrl}/waitlist/${id}`, payload);
+  }
+
+  waitlistContacted(id: number): Observable<WaitlistEntry> {
+    return this.http.post<WaitlistEntry>(`${this.baseUrl}/waitlist/${id}/contacted`, {});
+  }
+
+  cancelWaitlist(id: number, reason: string): Observable<WaitlistEntry> {
+    return this.http.post<WaitlistEntry>(`${this.baseUrl}/waitlist/${id}/cancel`, { reason });
+  }
+
+  waitlistMatches(id: number, from?: string): Observable<WaitlistMatches> {
+    const params = from ? new HttpParams().set('from', from) : undefined;
+    return this.http.get<WaitlistMatches>(`${this.baseUrl}/waitlist/${id}/matches`, { params });
+  }
+
+  bookFromWaitlist(id: number, payload: { start_at: string; professional_id?: number }, idempotencyKey: string):
+    Observable<{ entry: WaitlistEntry; appointment: Appointment }> {
+    return this.http.post<{ entry: WaitlistEntry; appointment: Appointment }>(`${this.baseUrl}/waitlist/${id}/book`,
+      payload, { headers: { 'Idempotency-Key': idempotencyKey } });
+  }
+
+  waitlistCandidates(appointmentId: number): Observable<WaitlistCandidates> {
+    return this.http.get<WaitlistCandidates>(`${this.baseUrl}/appointments/${appointmentId}/waitlist-candidates`);
   }
 
   calendarIcs(branchId: number, from: string, to: string, professionalId?: number | null): Observable<Blob> {

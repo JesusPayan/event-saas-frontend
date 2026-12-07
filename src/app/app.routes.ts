@@ -321,6 +321,11 @@ export const routes: Routes = [
         canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
       },
       {
+        path: 'agenda/waitlist',
+        loadComponent: () => import('./pages/agenda/waitlist/agenda-waitlist.component').then(m => m.AgendaWaitlistComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
         path: 'agenda/series/:id',
         loadComponent: () => import('./pages/agenda/appointments/agenda-series.component').then(m => m.AgendaSeriesComponent),
         canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]

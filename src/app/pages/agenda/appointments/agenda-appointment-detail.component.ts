@@ -11,6 +11,7 @@ import {
 } from '../../../services/agenda-appointments.service';
 import { AgendaPublicService, PolicyVersion, noticeLabel, publicErrorMessage } from '../../../services/agenda-public.service';
 import { dateTimeLabel, money } from './agenda-appointment-format';
+import { AgendaAppointmentWaitlistComponent } from './agenda-appointment-waitlist.component';
 import { AgendaAppointmentNotificationsComponent } from './agenda-appointment-notifications.component';
 import { AgendaAppointmentPaymentsComponent } from './agenda-appointment-payments.component';
 
@@ -22,7 +23,8 @@ import { AgendaAppointmentPaymentsComponent } from './agenda-appointment-payment
 @Component({
   selector: 'app-agenda-appointment-detail',
   standalone: true,
-  imports: [FormsModule, RouterLink, AgendaAppointmentPaymentsComponent, AgendaAppointmentNotificationsComponent],
+  imports: [FormsModule, RouterLink, AgendaAppointmentPaymentsComponent, AgendaAppointmentNotificationsComponent,
+    AgendaAppointmentWaitlistComponent],
   template: `
 <section class="mx-auto w-full max-w-3xl space-y-6">
   <a routerLink="/agenda/appointments" class="text-sm font-semibold text-blue-700 underline">← Citas</a>
@@ -157,6 +159,9 @@ import { AgendaAppointmentPaymentsComponent } from './agenda-appointment-payment
       </div>
     }
 
+    <app-agenda-appointment-waitlist [appointmentId]="a.id" [startAt]="a.start_at" [professionalId]="a.professional.id"
+      [version]="a.status + a.start_at" />
+
     <app-agenda-appointment-payments [appointmentId]="a.id" [timezone]="a.timezone" (changed)="reload()" />
 
     <app-agenda-appointment-notifications [appointmentId]="a.id" [timezone]="a.timezone" [version]="a.status + a.start_at"
@@ -214,7 +219,17 @@ export class AgendaAppointmentDetailComponent implements OnInit {
     });
   }
 
-  ngOnInit(): void { this.reload(); }
+  ngOnInit(): void {
+    // La ruta reutiliza el componente al ir de una cita a otra (p. ej. agendar desde la lista de espera):
+    // hay que volver a cargar con el nuevo id, no solo leerlo una vez.
+    this.route.paramMap.subscribe(() => {
+      this.appt.set(null);
+      this.error.set(null);
+      this.notice.set(null);
+      this.panel.set(null);
+      this.reload();
+    });
+  }
 
   /** Recarga la cita (p. ej. un anticipo pagado en línea la confirma). */
   reload(): void {

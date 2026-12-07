@@ -118,6 +118,13 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   `agenda.reports.export`. Todos los números los calcula el servidor. Accesos rápidos actualizados (ya no anuncia como
   «próximamente» funciones que existen). Finanzas enlaza los cobros de citas a su cita. `AgendaDashboardService` y
   `tests/agenda-dash01.test.mjs` (6 pruebas).
+- **Lista de espera de Agenda** (AGENDA-WAITLIST-01; requiere el backend con AGENDA-WAITLIST-01): página «Lista de
+  espera» (`/agenda/waitlist`, `agenda.read`, en el menú de Agenda) para anotar clientes (existentes o nuevos) con
+  servicio, sucursal, profesional opcional, fechas, horas y días; filtros por estado, sucursal y cliente; «Ver horarios
+  libres» con los horarios que devuelve el servidor y «Agendar cita» con `Idempotency-Key`; marcar contactado y quitar
+  con motivo. En el detalle de una cita que liberó su horario, tarjeta «Lista de espera para este horario» para agendar
+  a un candidato. Todo en `AgendaAppointmentsService`. El detalle de la cita ahora recarga al navegar de una cita a otra
+  (antes mostraba la anterior). `tests/agenda-waitlist.test.mjs` (4 pruebas).
 - **Planes y facturación** (AGENDA-BILLING-01, Sprint 13; requiere el backend con AGENDA-BILLING-01): página de
   plataforma «Planes» (`/platform/plans`, `platform.plans.manage`) para crear planes de Events o Agenda (inactivos y sin
   precio), capturar sus límites y su primer precio y activarlos o desactivarlos, sin importes precargados; «Facturas
