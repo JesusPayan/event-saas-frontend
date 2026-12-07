@@ -8,7 +8,7 @@ import { AgendaBranch, AgendaBranchesService } from '../../../services/agenda-br
 import { AgendaCatalogService, AgendaProfessional } from '../../../services/agenda-catalog.service';
 import { STATUS_LABELS, AppointmentStatus, appointmentErrorMessage, saveBlob } from '../../../services/agenda-appointments.service';
 import {
-  AgendaDashboard, AgendaDashboardService, DashboardDay, DashboardFilters, KpiKey, KpiValue,
+  AgendaDashboard, AgendaDashboardService, DashboardDay, ExportFormat, DashboardFilters, KpiKey, KpiValue,
 } from '../../../services/agenda-dashboard.service';
 import { money } from '../appointments/agenda-appointment-format';
 
@@ -240,10 +240,12 @@ const TILES: Tile[] = [
     @if (canExport()) {
       <div class="card space-y-2">
         <h2 class="text-base font-semibold text-slate-900">Exportar</h2>
-        <p class="text-sm text-slate-600">Archivos CSV del periodo y filtros elegidos (se abren en Excel).</p>
+        <p class="text-sm text-slate-600">Citas y cobros del periodo y filtros elegidos, en CSV o en Excel (en Excel los importes se pueden sumar).</p>
         <div class="flex flex-wrap gap-2">
           <button type="button" class="btn-secondary" [disabled]="exporting()" (click)="export('appointments')">Citas (CSV)</button>
+          <button type="button" class="btn-secondary" [disabled]="exporting()" (click)="export('appointments', 'xlsx')">Citas (Excel)</button>
           <button type="button" class="btn-secondary" [disabled]="exporting()" (click)="export('payments')">Cobros (CSV)</button>
+          <button type="button" class="btn-secondary" [disabled]="exporting()" (click)="export('payments', 'xlsx')">Cobros (Excel)</button>
         </div>
       </div>
     }
@@ -317,13 +319,13 @@ export class AgendaDashboardComponent implements OnInit {
     });
   }
 
-  export(kind: 'appointments' | 'payments'): void {
+  export(kind: 'appointments' | 'payments', format: ExportFormat = 'csv'): void {
     const f = this.filters();
     this.exporting.set(true);
     this.error.set(null);
-    const request = kind === 'appointments' ? this.api.exportAppointments(f) : this.api.exportPayments(f);
+    const request = kind === 'appointments' ? this.api.exportAppointments(f, format) : this.api.exportPayments(f, format);
     request.pipe(finalize(() => this.exporting.set(false))).subscribe({
-      next: blob => saveBlob(blob, `${kind === 'appointments' ? 'citas' : 'cobros_citas'}_${f.from}_${f.to}.csv`),
+      next: blob => saveBlob(blob, `${kind === 'appointments' ? 'citas' : 'cobros_citas'}_${f.from}_${f.to}.${format}`),
       error: e => this.error.set(this.blobError(e)),
     });
   }

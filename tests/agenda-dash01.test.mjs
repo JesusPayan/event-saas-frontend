@@ -16,8 +16,11 @@ const financeService = read('src/app/services/finance.service.ts');
 
 test('dashboard service calls the server endpoints and downloads CSV as blobs', () => {
   assert.ok(service.includes('`${this.baseUrl}/dashboard`'));
-  assert.ok(service.includes("`${this.baseUrl}/reports/appointments.csv`, { params: this.params(f), responseType: 'blob' }"));
-  assert.ok(service.includes("`${this.baseUrl}/reports/payments.csv`, { params: this.params(f), responseType: 'blob' }"));
+  // AGENDA-EXPORT-01: la extensión (csv por defecto, xlsx) elige el formato.
+  assert.ok(service.includes("`${this.baseUrl}/reports/appointments.${format}`, { params: this.params(f), responseType: 'blob' }"));
+  assert.ok(service.includes("`${this.baseUrl}/reports/payments.${format}`, { params: this.params(f), responseType: 'blob' }"));
+  assert.match(service, /export type ExportFormat = 'csv' \| 'xlsx';/);
+  assert.match(service, /exportAppointments\(f: DashboardFilters, format: ExportFormat = 'csv'\)/);
   for (const p of ["'from'", "'to'", "'branch_id'", "'professional_id'", "'status'"]) assert.ok(service.includes(p), p);
   assert.match(appointments, /professional_not_found:/);
   assert.match(appointments, /export_too_large:/);
@@ -59,4 +62,14 @@ test('exports require agenda.reports.export and are saved with the session', () 
 test('finance links appointment movements to the appointment', () => {
   assert.match(financeService, /appointment\?: \{ id: number; service_name: string \| null \} \| null;/);
   assert.match(finance, /@if \(m\.appointment\) \{ <a [^>]*\[routerLink\]="\['\/agenda\/appointments', m\.appointment\.id\]"/);
+});
+
+test('AGENDA-EXPORT-01: CSV and Excel buttons share the same filters and permission', () => {
+  for (const b of ["export('appointments')\">Citas (CSV)", "export('appointments', 'xlsx')\">Citas (Excel)",
+    "export('payments')\">Cobros (CSV)", "export('payments', 'xlsx')\">Cobros (Excel)"]) {
+    assert.ok(dashboard.includes(b), b);
+  }
+  assert.match(dashboard, /@if \(canExport\(\)\)/);
+  assert.match(dashboard, /_\$\{f\.from\}_\$\{f\.to\}\.\$\{format\}`/);
+  assert.match(dashboard, /this\.api\.exportAppointments\(f, format\) : this\.api\.exportPayments\(f, format\)/);
 });

@@ -3,6 +3,13 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
+## [Sin publicar]
+
+### Agregado
+- **AGENDA-EXPORT-01** — Tablero de Agenda: botones «Citas (Excel)» y «Cobros (Excel)» junto a los CSV, con el mismo
+  periodo, filtros y permiso (`agenda.reports.export`). El archivo lo arma el servidor (requiere el backend con
+  AGENDA-EXPORT-01). `npm test`: 157.
+
 ## [1.8.0] — 2026-12-07
 
 **EasiAcc Suite y EasiAcc Agenda** (Sprints 1–14 y P1: lista de espera, comisiones, app instalable). Requiere el
