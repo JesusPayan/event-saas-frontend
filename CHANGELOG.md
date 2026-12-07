@@ -3,6 +3,167 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
+## [1.8.0] — 2026-12-07
+
+**EasiAcc Suite y EasiAcc Agenda** (Sprints 1–14 y P1: lista de espera, comisiones, app instalable). Requiere el
+backend v1.8.0. Agenda solo aparece cuando la plataforma enciende `suite.agenda` y la empresa tiene una suscripción de
+Agenda; Events no cambia para quien no la tenga. La PWA solo agrega la página «Sin conexión» (ver `docs/PWA.md`).
+
+### Agregado
+- **EasiAcc Suite y base de EasiAcc Agenda** (AGENDA-CORE-01, Sprint 1; requiere el backend con AGENDA-CORE-01):
+  selector de aplicaciones en el encabezado (`app-app-switcher`) y página «Mis aplicaciones» (`/suite`, también en el
+  menú de usuario) con las apps con acceso, las que no tiene contratadas y las «próximamente» (no contratables).
+  `SuiteService` (`services/suite.service.ts`) y guarda `appGuard(code)`: el servidor decide el acceso y, si lo niega,
+  se regresa a `/suite` con el motivo. EasiAcc Agenda solo aparece cuando la plataforma enciende `suite.agenda` y la
+  empresa tiene una suscripción de Agenda; incluye una página de inicio en vista previa (sin funciones operativas
+  todavía) y «Terminología» (`/agenda/settings/terminology`) para renombrar profesional, servicio, cita, cliente,
+  sucursal y recurso, con sugerencias por giro. El menú lateral cambia según la app actual (`core/suite.ts`).
+- `tests/suite.test.mjs` (7 pruebas).
+- **Sucursales, horarios y recursos de EasiAcc Agenda** (AGENDA-CORE-02, Sprint 2; requiere el backend con
+  AGENDA-CORE-02): «Sucursales» (`/agenda/branches`, alta en `/agenda/branches/new`) y detalle con datos generales, zona
+  horaria, horario semanal con descansos («Copiar lunes a martes–viernes»), días especiales (cerrado u horario
+  especial) y «Próximos 14 días» calculado por el servidor; «Recursos» (`/agenda/resources`) por sucursal con tipo y
+  capacidad, filtro y desactivar/reactivar. Los títulos usan la terminología de la empresa. Servicio
+  `AgendaBranchesService` (`services/agenda-branches.service.ts`) con todos los errores del servidor en español.
+- `tests/agenda-branches.test.mjs` (6 pruebas).
+- **Servicios y profesionales de EasiAcc Agenda** (AGENDA-CATALOG-01, Sprint 3; requiere el backend con
+  AGENDA-CATALOG-01): «Servicios» (`/agenda/services`) con filtro por categoría y administración de categorías; detalle
+  con duración, preparación y limpieza, precio y moneda, anticipo (el importe lo calcula el servidor), variantes,
+  sucursales y recursos requeridos. «Profesionales» (`/agenda/professionals`) con filtro por sucursal; detalle con
+  cuenta de EasiAcc opcional, color, servicios con precio y duración especiales, sucursales, horario semanal por
+  sucursal, ausencias y disponibilidad de los próximos 14 días calculada por el servidor. Enlaces en el menú de Agenda
+  y en su inicio. `AgendaCatalogService` (`services/agenda-catalog.service.ts`) con los errores en español.
+- `tests/agenda-catalog.test.mjs` (6 pruebas).
+- **Disponibilidad y reglas de reserva de EasiAcc Agenda** (AGENDA-BOOKING-01, Sprint 4; requiere el backend con
+  AGENDA-BOOKING-01): «Disponibilidad» (`/agenda/availability`) consulta los horarios libres por sucursal, servicio,
+  variante y profesional (o cualquiera) de 1 a 14 días; muestra quién atiende cada horario con precio y anticipo
+  calculados por el servidor y, si un día no tiene horarios, el motivo. Opción para consultar sin las reglas de
+  reserva. «Reglas de reserva» (`/agenda/settings/booking`): intervalo, anticipación mínima y días máximos.
+  `AgendaAvailabilityService` (`services/agenda-availability.service.ts`). Solo consulta: aún no se agendan citas.
+- `tests/agenda-availability.test.mjs` (5 pruebas).
+- **Citas de EasiAcc Agenda** (AGENDA-BOOKING-02, Sprint 5; requiere el backend con AGENDA-BOOKING-02): «Agendar»
+  junto a cada profesional en «Disponibilidad» abre el formulario de reserva (`/agenda/appointments/new`) con el resumen
+  calculado por el servidor, cliente existente (búsqueda, permiso `agenda.customers.read`) o nuevo, estado inicial
+  (confirmada, por confirmar o apartada con minutos de apartado) y notas; envía `Idempotency-Key`. «Citas»
+  (`/agenda/appointments`) lista por rango, sucursal, profesional y estado; el detalle (`/agenda/appointments/:id`)
+  muestra precio fijado, recursos, apartado e historial, con las acciones que permite el servidor (confirmar,
+  registrar llegada, iniciar, completar, no se presentó), cancelación con motivo y reprogramación eligiendo un horario
+  del motor de disponibilidad. `AgendaAppointmentsService` (`services/agenda-appointments.service.ts`).
+- `tests/agenda-appointments.test.mjs` (6 pruebas).
+- **EasiAcc Agenda en la landing** (AGENDA-LANDING-01): sección «EasiAcc Agenda» (`#agenda`) con enlace en el menú y en
+  el encabezado, que separa lo que ya está en vista previa (citas sin empalmes, servicios y profesionales, sucursales y
+  recursos, apartados y estados) de lo planeado (calendario, reservaciones en línea, avisos, cobro de anticipos). Se
+  presenta como «Próximamente · En desarrollo»: sin precio, sin fecha y sin registro propio (D-09 y D-12 pendientes);
+  el botón solo abre un correo a contacto. Pregunta frecuente «¿Qué es EasiAcc Agenda?» y la sección de planes se
+  titula «Planes de EasiAcc Events». `tests/landing-agenda.test.mjs` (3 pruebas).
+- Encabezado de la landing (AGENDA-LANDING-02): la marca muestra «easiacc» con la frase «Una plataforma. Infinitas
+  posibilidades.» en lugar de la línea de producto «EVENTS» (nueva entrada `tagline` de `app-brand-logo`; el resto de
+  pantallas no cambia).
+
+- **Calendario de EasiAcc Agenda** (AGENDA-CALENDAR-01, Sprint 6; requiere el backend con AGENDA-CALENDAR-01):
+  «Calendario» (`/agenda/calendar`, en el menú y en el inicio de Agenda) con vistas día, semana (todos o un
+  profesional) y mes, columnas por profesional o por recurso, horario de la sucursal sombreado y horas en la zona de la
+  sucursal. Arrastrar una cita la reprograma con la reprogramación del servidor (alineada al intervalo de la agenda,
+  con confirmación; permiso `agenda.reschedule`). «Bloquear horario» (o clic en un espacio vacío) para un profesional
+  o recurso y clic en un bloqueo para quitarlo (`agenda.update`); «Walk-in» registra a un cliente sin cita que empieza
+  ahora (cliente opcional, `Idempotency-Key`, `agenda.create`). `AgendaCalendarService`
+  (`services/agenda-calendar.service.ts`). `tests/agenda-calendar.test.mjs` (6 pruebas).
+
+- **Búsqueda, citas recurrentes, clientes y .ics en EasiAcc Agenda** (AGENDA-CALENDAR-02, Sprint 7; requiere el
+  backend con AGENDA-CALENDAR-02): «Citas» busca en el servidor por cliente, teléfono, correo, servicio o notas y filtra
+  por servicio; al agendar, «Repetir esta cita» (cada semana, cada 2 semanas o cada mes, de 2 a 26 citas) con «Ver
+  fechas» (vista previa del servidor) y «Omitir las fechas que no estén libres»; página de la serie
+  (`/agenda/series/:id`) con «Cancelar citas futuras» (`agenda.cancel`). «Clientes» (`/agenda/clients`, menú con
+  `agenda.customers.read`) y perfil (`/agenda/clients/:id`) con métricas e historial calculados por el servidor y
+  edición de contacto y notas (`agenda.customers.manage`). «Descargar .ics» en el detalle de la cita y «Exportar .ics»
+  en el calendario (descarga con la sesión). `tests/agenda-calendar02.test.mjs` (5 pruebas).
+- **Página pública de reservas de EasiAcc Agenda** (AGENDA-PUBLIC-01, Sprint 8; requiere el backend con
+  AGENDA-PUBLIC-01): «Página de reservas» (`/agenda/settings/booking-page`: dirección, publicar, título y mensaje,
+  confirmación automática, mostrar precios, copiar enlace y QR PNG/SVG). Portal público sin sesión (`/reservar/:slug`):
+  sucursal → servicio (y opción) → profesional o «cualquiera» → horarios de 7 en 7 días calculados por el servidor →
+  datos del cliente, con campo trampa, token de formulario, Cloudflare Turnstile si el servidor da la clave e
+  `Idempotency-Key`; confirmación con el enlace privado. «Mi cita» (`/reservar/cita#<token>`): el token va en el
+  `#fragmento` y en el cuerpo de las peticiones; ver, cambiar horario y cancelar según `can_reschedule`/`can_cancel`
+  del servidor. `AgendaPublicService` (`services/agenda-public.service.ts`). `tests/agenda-public01.test.mjs`
+  (6 pruebas).
+- **Políticas, aviso de privacidad y ajustes móviles de la página de reservas** (AGENDA-PUBLIC-02, Sprint 9; requiere
+  el backend con AGENDA-PUBLIC-02): sección «Políticas y privacidad» en la página de reservas del panel (hasta cuándo
+  se puede cancelar o cambiar en línea, cambios de horario en línea por cita 0–5, texto de la política, enlace o texto
+  del aviso de privacidad del negocio, con aviso de que publicar exige un aviso). El portal muestra la política y una
+  casilla obligatoria (no premarcada) para aceptarla junto con el aviso de privacidad; selector de días deslizable,
+  horarios en cuadrícula con botones de 44 px, indicador de pasos, botón fijo en móvil y título de pestaña. «Mi cita»
+  muestra la política aceptada (rige aunque el negocio la cambie), los cambios de horario que quedan, el mismo selector
+  móvil y `robots: noindex`. El detalle de una cita en línea muestra cuándo se aceptó y «Ver lo que aceptó» (versión
+  exacta, `GET /agenda/policy-versions/<id>`). `tests/agenda-public02.test.mjs` (6 pruebas).
+- **Cobros de citas y anticipo en línea** (AGENDA-PAYMENTS-01, Sprint 10; requiere el backend con AGENDA-PAYMENTS-01):
+  tarjeta «Cobros» en el detalle de la cita (precio, anticipo, cobrado neto y saldo calculados por el servidor;
+  registrar cobro en efectivo, tarjeta en terminal, transferencia u otro; anular un registro manual con motivo;
+  reembolsos totales o parciales con motivo; «Revisar en Mercado Pago» para el enlace del anticipo). Página «Cobros»
+  (`/agenda/payments`, permiso `agenda.reports.read`, también en el menú) con el corte de caja por fecha de pago,
+  sucursal y forma de pago, con totales por moneda. En «Página de reservas», sección «Anticipos»: cobrar el anticipo en
+  línea con la cuenta de Mercado Pago de la empresa (deshabilitado si el cobro en línea no está disponible) y tiempo
+  para pagar (apartado). El portal y «Mi cita» muestran el anticipo (`app-public-deposit`): pagar en Mercado Pago en
+  otra pestaña, «Ya pagué: actualizar», pagado o en revisión; la confirmación dice «Tu horario está apartado» mientras
+  falta el pago. Regreso de Mercado Pago en `/reservar/pago` (antes de `/reservar/:slug`).
+  `tests/agenda-payments01.test.mjs` (6 pruebas).
+- **Avisos a clientes** (AGENDA-NOTIF-01, Sprint 11; requiere el backend con AGENDA-NOTIF-01): página «Avisos a
+  clientes» (`/agenda/settings/notifications`, también en el menú) para encender el correo, los recordatorios de 24 h y
+  2 h, WhatsApp (solo si la plataforma lo ofrece) y un mensaje adicional de hasta 300 caracteres; editar exige
+  `agenda.settings.manage`. Tarjeta «Avisos al cliente» en el detalle de la cita con cada aviso, canal, destinatario
+  enmascarado y estado (enviado, omitido con motivo, en cola, fallido) y «Reenviar datos de la cita» (`agenda.update`).
+  El portal ofrece la casilla de WhatsApp (nunca premarcada) solo si el negocio lo ofrece e informa los avisos por
+  correo; «Mi cita» permite activar o dejar de recibir avisos por WhatsApp. `tests/agenda-notif01.test.mjs`
+  (6 pruebas).
+- **Tablero de EasiAcc Agenda** (AGENDA-DASH-01, Sprint 12; requiere el backend con AGENDA-DASH-01): el inicio de
+  Agenda muestra, con `agenda.reports.read`, «Hoy» (citas, próximas, por confirmar y cobros por revisar), indicadores
+  contra el periodo anterior (agendadas, atendidas, ocupación, inasistencia, cancelación, en línea, clientes nuevos y
+  recurrentes), cobrado neto y valor promedio, gráfica de citas por día (con tooltip y vista de tabla), servicios,
+  profesionales y origen; filtros por periodo, sucursal y profesional; exportar citas y cobros a CSV con
+  `agenda.reports.export`. Todos los números los calcula el servidor. Accesos rápidos actualizados (ya no anuncia como
+  «próximamente» funciones que existen). Finanzas enlaza los cobros de citas a su cita. `AgendaDashboardService` y
+  `tests/agenda-dash01.test.mjs` (6 pruebas).
+- **App instalable (PWA)** (AGENDA-PWA-01): el panel se puede instalar en el celular o la computadora
+  (`site.webmanifest` con `id`, `scope` y `standalone`; metaetiquetas de iOS) y muestra «Sin conexión» si se pierde la
+  red (`public/offline.html`). Service worker mínimo (`public/sw.js`, registrado solo en producción y HTTPS/localhost)
+  que no guarda la API ni el código de la app; nginx sirve `sw.js` y el manifest sin caché. Ver `docs/PWA.md`.
+  `tests/pwa.test.mjs` (4 pruebas).
+- **Lista de espera de Agenda** (AGENDA-WAITLIST-01; requiere el backend con AGENDA-WAITLIST-01): página «Lista de
+  espera» (`/agenda/waitlist`, `agenda.read`, en el menú de Agenda) para anotar clientes (existentes o nuevos) con
+  servicio, sucursal, profesional opcional, fechas, horas y días; filtros por estado, sucursal y cliente; «Ver horarios
+  libres» con los horarios que devuelve el servidor y «Agendar cita» con `Idempotency-Key`; marcar contactado y quitar
+  con motivo. En el detalle de una cita que liberó su horario, tarjeta «Lista de espera para este horario» para agendar
+  a un candidato. Todo en `AgendaAppointmentsService`. El detalle de la cita ahora recarga al navegar de una cita a otra
+  (antes mostraba la anterior). `tests/agenda-waitlist.test.mjs` (4 pruebas).
+- **Comisiones de profesionales** (AGENDA-COMMISSIONS-01; requiere el backend con AGENDA-COMMISSIONS-01): página
+  «Comisiones» (`/agenda/commissions`, `agenda.commissions.manage`, en el menú de Agenda) con pendientes por profesional
+  y moneda («Liquidar hasta…» y «generar las que falten del periodo»), reglas (porcentaje o monto fijo por profesional
+  y/o servicio; editar, activar y desactivar) y liquidaciones (detalle y anulación con motivo). Montos calculados por el
+  servidor. `AgendaCommissionsService` y `tests/agenda-commissions.test.mjs` (3 pruebas).
+- **Planes y facturación** (AGENDA-BILLING-01, Sprint 13; requiere el backend con AGENDA-BILLING-01): página de
+  plataforma «Planes» (`/platform/plans`, `platform.plans.manage`) para crear planes de Events o Agenda (inactivos y sin
+  precio), capturar sus límites y su primer precio y activarlos o desactivarlos, sin importes precargados; «Facturas
+  (CFDI)» (`/platform/invoices`, `platform.billing.operate`) con el estado de la configuración (sin valores del
+  emisor), filtros y reintento de fallidas; y para la empresa «Datos de facturación» (`/billing/fiscal`,
+  `billing.manage`) con RFC, régimen y uso del CFDI de los catálogos del servidor y la lista de sus facturas (las de
+  prueba se marcan sin validez fiscal). `tests/agenda-billing01.test.mjs` (5 pruebas).
+- **E2E de Agenda** (AGENDA-QA-01, Sprint 14): `eventos-e2e-playwright/e2e/specs/agenda-flows.spec.ts` con la cita
+  desde el panel (idempotencia, doble reserva rechazada, aislamiento entre empresas, cancelar libera el horario) y la
+  reserva en la página pública con navegador hasta verla en el panel y cancelarla desde el enlace privado. Usa
+  `flask e2e grant-agenda` del backend (variables `E2E_AGENDA_GRANT` y `E2E_BACKEND_DIR`; sin ellas se omite).
+  Instrucciones en el README de E2E.
+
+### Corregido
+- Las tarjetas «Cobros» y «Avisos al cliente» del detalle de la cita se muestran como bloque (sin quedar pegadas).
+
+### Cambiado
+- `tests/suite.test.mjs`: el inicio de Agenda ya puede enlazar a servicios y profesionales; sigue prohibido enlazar a
+  citas o calendario, que aún no existen.
+- AGENDA-BOOKING-02: el inicio de Agenda y «Disponibilidad» ya no dicen que no se pueden agendar citas; las pruebas
+  (`suite`, `agenda-catalog`, `agenda-availability`) siguen prohibiendo enlazar al calendario, que llega en S6.
+- AGENDA-CALENDAR-01: el inicio de Agenda y el menú enlazan al calendario (las pruebas `suite` y
+  `agenda-appointments` ya lo exigen; reservaciones en línea sigue prohibido) y la landing marca «Calendario visual»
+  como disponible en la vista previa.
+
 ## [1.7.0] — 2026-12-03
 
 Sprint S5 del roadmap competitivo. Requiere el backend v1.7.0. Los cobros en línea (PAY-01) solo se muestran cuando la

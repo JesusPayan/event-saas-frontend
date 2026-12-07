@@ -131,6 +131,7 @@
               @if (m.original) { <span class="block text-xs text-gray-500">Movimiento original: #{{ m.original.provider_payment_id ?? m.original.source_id }}</span> }
               @if (m.provider_payment_id) { <span class="block text-xs text-gray-500">Pago Mercado Pago #{{ m.provider_payment_id }}</span> }
               @if (m.contract) { <a class="block text-xs text-blue-700 hover:underline" [routerLink]="['/contracts', m.contract.id, 'payments']">Contrato {{ m.contract.number }}</a> }
+              @if (m.appointment) { <a class="block text-xs text-blue-700 hover:underline" [routerLink]="['/agenda/appointments', m.appointment.id]">Cita #{{ m.appointment.id }}</a> }
             </td>
             <td class="px-4 py-3">
               @if (scope === 'platform') {

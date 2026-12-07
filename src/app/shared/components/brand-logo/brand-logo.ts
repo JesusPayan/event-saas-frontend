@@ -5,6 +5,7 @@ import { BRAND } from '../../../core/brand';
  * Logotipo de EasiAcc: isotipo (E estilizada) + marca «easiacc».
  * - tone: 'light' para fondos claros, 'dark' para el sidebar azul marino.
  * - showProduct: añade la línea de producto («Events») bajo la marca.
+ * - tagline: frase bajo la marca en lugar del producto (p. ej. la landing de la plataforma).
  */
 @Component({
   selector: 'app-brand-logo',
@@ -24,7 +25,9 @@ import { BRAND } from '../../../core/brand';
         <span class="block font-bold tracking-tight" [style.font-size.px]="textSize()" [attr.aria-label]="brand.name">
           <span [class]="tone() === 'dark' ? 'text-white' : 'text-[#0F172A]'">easi</span><span [class]="tone() === 'dark' ? 'text-[#60A5FA]' : 'text-[#2563EB]'">acc</span>
         </span>
-        @if (showProduct()) {
+        @if (tagline()) {
+          <span class="block text-xs font-medium" [class]="tone() === 'dark' ? 'text-slate-300' : 'text-slate-500'">{{ tagline() }}</span>
+        } @else if (showProduct()) {
           <span class="block text-[11px] font-semibold uppercase tracking-[0.18em]"
             [class]="tone() === 'dark' ? 'text-slate-400' : 'text-slate-500'">{{ brand.productLine }}</span>
         }
@@ -37,6 +40,7 @@ export class BrandLogoComponent {
   readonly size = input(40);
   readonly showText = input(true);
   readonly showProduct = input(false);
+  readonly tagline = input<string | null>(null);
   readonly brand = BRAND;
   readonly textSize = computed(() => Math.round(this.size() * 0.62));
 }

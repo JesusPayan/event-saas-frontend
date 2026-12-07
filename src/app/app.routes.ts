@@ -8,7 +8,8 @@ import {
   landingGuard,
   platformGuard,
   moduleGuard,
-  onboardingGuard
+  onboardingGuard,
+  appGuard
 } from './services/auth.guard';
 
 import { AdminLayoutComponent } from './layout/sidebar/admin-layout/admin-layout.component';
@@ -141,6 +142,22 @@ export const routes: Routes = [
             .then(m => m.BillingAdminSubscriptionsComponent),
         canActivate: [platformGuard('platform.billing.operate')]
       },
+      {
+        // AGENDA-BILLING-01: planes de Events y Agenda (límites y primer precio).
+        path: 'plans',
+        loadComponent: () =>
+          import('./pages/billing/billing-admin-plans/billing-admin-plans.component')
+            .then(m => m.BillingAdminPlansComponent),
+        canActivate: [platformGuard('platform.plans.manage')]
+      },
+      {
+        // CFDI-01: facturas de los cobros de EasiAcc.
+        path: 'invoices',
+        loadComponent: () =>
+          import('./pages/billing/billing-admin-invoices/billing-admin-invoices.component')
+            .then(m => m.BillingAdminInvoicesComponent),
+        canActivate: [platformGuard('platform.billing.operate')]
+      },
     ]
   },
   {
@@ -219,6 +236,148 @@ export const routes: Routes = [
           import('./pages/dashboard-component/dashboard.component')
             .then(m => m.DashboardComponent),
         canActivate: [onboardingGuard]
+      },
+      // AGENDA-CORE-01: EasiAcc Suite — portal de aplicaciones y EasiAcc Agenda (el servidor decide el acceso)
+      {
+        path: 'suite',
+        loadComponent: () => import('./pages/suite/suite-page.component').then(m => m.SuitePageComponent)
+      },
+      {
+        path: 'agenda',
+        loadComponent: () => import('./pages/agenda/agenda-home/agenda-home.component').then(m => m.AgendaHomeComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      // AGENDA-CORE-02: sucursales, horarios y recursos
+      {
+        path: 'agenda/branches',
+        loadComponent: () => import('./pages/agenda/branches/agenda-branches.component').then(m => m.AgendaBranchesComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/branches/new',
+        loadComponent: () => import('./pages/agenda/branches/agenda-branch-detail.component')
+          .then(m => m.AgendaBranchDetailComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.branches.manage')]
+      },
+      {
+        path: 'agenda/branches/:id',
+        loadComponent: () => import('./pages/agenda/branches/agenda-branch-detail.component')
+          .then(m => m.AgendaBranchDetailComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/resources',
+        loadComponent: () => import('./pages/agenda/resources/agenda-resources.component').then(m => m.AgendaResourcesComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/services',
+        loadComponent: () => import('./pages/agenda/services/agenda-services.component').then(m => m.AgendaServicesComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/services/new',
+        loadComponent: () => import('./pages/agenda/services/agenda-service-detail.component').then(m => m.AgendaServiceDetailComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.services.manage')]
+      },
+      {
+        path: 'agenda/services/:id',
+        loadComponent: () => import('./pages/agenda/services/agenda-service-detail.component').then(m => m.AgendaServiceDetailComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/professionals',
+        loadComponent: () => import('./pages/agenda/professionals/agenda-professionals.component').then(m => m.AgendaProfessionalsComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/professionals/new',
+        loadComponent: () => import('./pages/agenda/professionals/agenda-professional-detail.component').then(m => m.AgendaProfessionalDetailComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.professionals.manage')]
+      },
+      {
+        path: 'agenda/professionals/:id',
+        loadComponent: () => import('./pages/agenda/professionals/agenda-professional-detail.component').then(m => m.AgendaProfessionalDetailComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/availability',
+        loadComponent: () => import('./pages/agenda/availability/agenda-availability.component').then(m => m.AgendaAvailabilityComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/appointments',
+        loadComponent: () => import('./pages/agenda/appointments/agenda-appointments.component').then(m => m.AgendaAppointmentsComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/appointments/new',
+        loadComponent: () => import('./pages/agenda/appointments/agenda-appointment-new.component').then(m => m.AgendaAppointmentNewComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.create')]
+      },
+      {
+        path: 'agenda/appointments/:id',
+        loadComponent: () => import('./pages/agenda/appointments/agenda-appointment-detail.component').then(m => m.AgendaAppointmentDetailComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/waitlist',
+        loadComponent: () => import('./pages/agenda/waitlist/agenda-waitlist.component').then(m => m.AgendaWaitlistComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/commissions',
+        loadComponent: () => import('./pages/agenda/commissions/agenda-commissions.component').then(m => m.AgendaCommissionsComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.commissions.manage')]
+      },
+      {
+        path: 'agenda/series/:id',
+        loadComponent: () => import('./pages/agenda/appointments/agenda-series.component').then(m => m.AgendaSeriesComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/payments',
+        loadComponent: () => import('./pages/agenda/payments/agenda-payments-report.component').then(m => m.AgendaPaymentsReportComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.reports.read')]
+      },
+      {
+        path: 'agenda/clients',
+        loadComponent: () => import('./pages/agenda/clients/agenda-clients.component').then(m => m.AgendaClientsComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.customers.read')]
+      },
+      {
+        path: 'agenda/clients/:id',
+        loadComponent: () => import('./pages/agenda/clients/agenda-client-profile.component').then(m => m.AgendaClientProfileComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.customers.read')]
+      },
+      {
+        path: 'agenda/calendar',
+        loadComponent: () => import('./pages/agenda/calendar/agenda-calendar.component').then(m => m.AgendaCalendarComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/settings/booking',
+        loadComponent: () => import('./pages/agenda/booking-settings/agenda-booking-settings.component').then(m => m.AgendaBookingSettingsComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        // AGENDA-PUBLIC-01: página pública de reservas (configuración y QR)
+        path: 'agenda/settings/booking-page',
+        loadComponent: () => import('./pages/agenda/booking-page/agenda-booking-page.component').then(m => m.AgendaBookingPageComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        // AGENDA-NOTIF-01: avisos a clientes (correo, recordatorios y WhatsApp)
+        path: 'agenda/settings/notifications',
+        loadComponent: () => import('./pages/agenda/notifications/agenda-notification-settings.component')
+          .then(m => m.AgendaNotificationSettingsComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
+      },
+      {
+        path: 'agenda/settings/terminology',
+        loadComponent: () => import('./pages/agenda/agenda-terminology/agenda-terminology.component')
+          .then(m => m.AgendaTerminologyComponent),
+        canActivate: [appGuard('agenda'), permissionGuard('agenda.read')]
       },
       // MOD-01: configuración de giros y módulos de la empresa
       {
@@ -577,6 +736,14 @@ export const routes: Routes = [
         canActivate: [permissionGuard('tenant.read')]
       },
       {
+        // CFDI-01: datos fiscales de la empresa y sus facturas.
+        path: 'billing/fiscal',
+        loadComponent: () =>
+          import('./pages/billing/billing-fiscal/billing-fiscal.component')
+            .then(m => m.BillingFiscalComponent),
+        canActivate: [permissionGuard('billing.manage')]
+      },
+      {
         path: 'billing/return',
         loadComponent: () =>
           import('./pages/billing/billing-return/billing-return.component')
@@ -601,6 +768,23 @@ export const routes: Routes = [
     path: 'pago/resultado',
     loadComponent: () => import('./pages/public-payment/public-payment-result.component')
       .then(m => m.PublicPaymentResultComponent)
+  },
+  // AGENDA-PUBLIC-01: portal público de reservas y «Mi cita» (el token viaja en el #fragmento). `cita` va antes que
+  // `:slug` (el servidor reserva ese slug).
+  {
+    // AGENDA-PAYMENTS-01: regreso de Mercado Pago tras pagar un anticipo (el servidor reserva el slug «pago»).
+    path: 'reservar/pago',
+    loadComponent: () => import('./pages/public-payment/public-payment-result.component')
+      .then(m => m.PublicPaymentResultComponent),
+    data: { agenda: true }
+  },
+  {
+    path: 'reservar/cita',
+    loadComponent: () => import('./pages/public-booking/public-booking-manage.component').then(m => m.PublicBookingManageComponent)
+  },
+  {
+    path: 'reservar/:slug',
+    loadComponent: () => import('./pages/public-booking/public-booking.component').then(m => m.PublicBookingComponent)
   },
   {
     path: 'cotizacion',

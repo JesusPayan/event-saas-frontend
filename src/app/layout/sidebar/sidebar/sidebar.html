@@ -42,6 +42,83 @@
     </a>
     }
 
+    <!-- AGENDA-CORE-01: menú de EasiAcc Agenda (vista previa) -->
+    @if (currentApp() === 'agenda') {
+    @if (auth.hasPermission('agenda.read')) {
+    <div class="menu-heading">EasiAcc Agenda</div>
+    <a routerLink="/agenda" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobile()">
+      <lucide-icon [img]="icons.agenda" [size]="18" />
+      <span>Inicio</span>
+    </a>
+    <a routerLink="/agenda/branches" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.organizations" [size]="18" />
+      <span>Sucursales</span>
+    </a>
+    <a routerLink="/agenda/resources" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.items" [size]="18" />
+      <span>Recursos</span>
+    </a>
+    <a routerLink="/agenda/services" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.catalog" [size]="18" />
+      <span>Servicios</span>
+    </a>
+    <a routerLink="/agenda/professionals" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.clients" [size]="18" />
+      <span>Profesionales</span>
+    </a>
+    <a routerLink="/agenda/calendar" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.calendar" [size]="18" />
+      <span>Calendario</span>
+    </a>
+    <a routerLink="/agenda/appointments" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.events" [size]="18" />
+      <span>Citas</span>
+    </a>
+    <a routerLink="/agenda/waitlist" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.waitlist" [size]="18" />
+      <span>Lista de espera</span>
+    </a>
+    @if (auth.hasPermission('agenda.reports.read')) {
+    <a routerLink="/agenda/payments" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.finance" [size]="18" />
+      <span>Cobros</span>
+    </a>
+    }
+    @if (auth.hasPermission('agenda.commissions.manage')) {
+    <a routerLink="/agenda/commissions" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.commissions" [size]="18" />
+      <span>Comisiones</span>
+    </a>
+    }
+    @if (auth.hasPermission('agenda.customers.read')) {
+    <a routerLink="/agenda/clients" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.clients" [size]="18" />
+      <span>Clientes</span>
+    </a>
+    }
+    <a routerLink="/agenda/availability" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.calendar" [size]="18" />
+      <span>Disponibilidad</span>
+    </a>
+    <a routerLink="/agenda/settings/booking" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.settings" [size]="18" />
+      <span>Reglas de reserva</span>
+    </a>
+    <a routerLink="/agenda/settings/booking-page" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.settings" [size]="18" />
+      <span>Página de reservas</span>
+    </a>
+    <a routerLink="/agenda/settings/notifications" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.settings" [size]="18" />
+      <span>Avisos a clientes</span>
+    </a>
+    <a routerLink="/agenda/settings/terminology" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.settings" [size]="18" />
+      <span>Terminología</span>
+    </a>
+    }
+    } @else {
+
     <!-- Operación -->
     @if (hasTenant() && !providerOnly()) {
     <div class="menu-heading">Operación</div>
@@ -187,6 +264,9 @@
     </a>
     }
 
+    }
+    <!-- /AGENDA-CORE-01: fin del menú de EasiAcc Events -->
+
     <!-- Administración (plegable) -->
     @if (showAdmin()) {
     <button type="button" class="menu-toggle mt-3" [class.expanded]="isOpen('admin')" [attr.aria-expanded]="isOpen('admin')"
@@ -215,6 +295,9 @@
       }
       @if (showSubscription()) {
       <a routerLink="/billing/subscription" routerLinkActive="active" (click)="closeMobile()">Mi suscripción</a>
+      }
+      @if (showSubscription() && auth.hasPermission('billing.manage')) {
+      <a routerLink="/billing/fiscal" routerLinkActive="active" (click)="closeMobile()">Datos de facturación</a>
       }
     </div>
     }
@@ -256,6 +339,14 @@
       @if (auth.hasPlatformPermission('platform.plans.manage')) {
       <a routerLink="/platform/prices" routerLinkActive="active" (click)="closeMobile()">
         @if (!hasTenant()) { <lucide-icon [img]="icons.prices" [size]="18" /> } <span>Precios de planes</span></a>
+      }
+      @if (auth.hasPlatformPermission('platform.plans.manage')) {
+      <a routerLink="/platform/plans" routerLinkActive="active" (click)="closeMobile()">
+        @if (!hasTenant()) { <lucide-icon [img]="icons.plans" [size]="18" /> } <span>Planes</span></a>
+      }
+      @if (auth.hasPlatformPermission('platform.billing.operate')) {
+      <a routerLink="/platform/invoices" routerLinkActive="active" (click)="closeMobile()">
+        @if (!hasTenant()) { <lucide-icon [img]="icons.invoices" [size]="18" /> } <span>Facturas (CFDI)</span></a>
       }
       @if (auth.hasPlatformPermission('platform.catalog.manage')) {
       <a routerLink="/platform/business-types" routerLinkActive="active" (click)="closeMobile()">

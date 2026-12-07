@@ -17,10 +17,13 @@ import {
 import { filter, Subscription } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-logo';
+import { appForUrl } from '../../../core/suite';
 
 import {
   LucideAngularModule,
   LayoutDashboard,
+  Layers,
+  Receipt,
   Users,
   CalendarDays,
   Calendar,
@@ -48,7 +51,10 @@ import {
   LayoutGrid,
   Globe,
   TrendingUp,
-  Kanban
+  Kanban,
+  Clock,
+  Hourglass,
+  HandCoins
 } from 'lucide-angular';
 
 /** Grupos plegables del menú. */
@@ -136,6 +142,8 @@ export class SidebarComponent implements OnDestroy {
     organizations: Building2,
     subscription: CreditCard,
     prices: BadgeDollarSign,
+    plans: Layers,
+    invoices: Receipt,
     businessTypes: Briefcase,
     modules: Puzzle,
     categories: FolderTree,
@@ -145,11 +153,16 @@ export class SidebarComponent implements OnDestroy {
     switchCompany: ArrowLeftRight,
     down: ChevronDown,
     right: ChevronRight,
+    agenda: Clock,
+    waitlist: Hourglass,
+    commissions: HandCoins,
   };
 
   /** Preferencias del usuario (persisten). Sin preferencia, el grupo se abre solo si contiene la página actual. */
   private readonly userGroups = signal<Partial<Record<NavGroup, boolean>>>(readStored());
   private readonly routeGroup = signal<NavGroup | null>(null);
+  /** AGENDA-CORE-01: app de la suite de la página actual (define el menú operativo). */
+  readonly currentApp = signal<string>('events');
   readonly mobileOpen = signal(false);
 
   constructor() {
@@ -177,6 +190,7 @@ export class SidebarComponent implements OnDestroy {
   /** El grupo de la página actual se abre aunque el usuario lo hubiera cerrado antes. */
   private syncRoute(url: string): void {
     const path = url.split(/[?#]/)[0];
+    this.currentApp.set(appForUrl(path));
     const match = (Object.entries(NAV_GROUP_ROUTES) as [NavGroup, string[]][])
       .find(([, prefixes]) => prefixes.some(p => path === p || path.startsWith(p + '/')));
     const group = match ? match[0] : null;

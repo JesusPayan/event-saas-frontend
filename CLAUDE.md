@@ -7,17 +7,19 @@ del dueño y los pendientes de producción están en el `CLAUDE.md` del backend
 ## Producto
 **EasiAcc Events** (siempre «EasiAcc», nunca «EasyAcc»): SaaS multi-tenant para empresas de eventos.
 Este repositorio es la aplicación web Angular que consume la API Flask `/api/v1`.
-Versión actual: **v1.7.0** (S1–S5 del roadmap competitivo: WEB-01, métricas SaaS, kits, tiempos y apartados,
-listas de preparación, pipeline de ventas, rol «Finanzas», edición de cotizaciones con versiones y plantillas,
-cotización interactiva por enlace, cobros con Mercado Pago, calendario y recordatorios de pago, plantillas de
-contrato); `master` = último release etiquetado.
+Versión actual: **v1.8.0** (EasiAcc Suite y EasiAcc Agenda, visible solo con `suite.agenda`; app instalable; antes,
+v1.7.0 = S1–S5 del roadmap competitivo: WEB-01, métricas SaaS, kits, tiempos y apartados, listas de preparación,
+pipeline de ventas, rol «Finanzas», edición de cotizaciones con versiones y plantillas, cotización interactiva por
+enlace, cobros con Mercado Pago, calendario y recordatorios de pago, plantillas de contrato); `master` = último release
+etiquetado.
 
 ## Stack
 - Angular 20, componentes **standalone**, **signals**, control de flujo `@if/@for/@switch`.
 - Tailwind CSS con clases utilitarias propias (`card`, `btn-primary`, `btn-secondary`, `form-control`,
   `form-label`, `alert-error`, `alert-success`, `page-title`, `page-subtitle`).
 - Pruebas: `node --test tests/*.test.mjs` (pruebas estáticas de rutas/plantillas/servicios) y
-  Playwright en `eventos-e2e-playwright/` (E2E-04 cubre los flujos de S1–S4; ver su README).
+  Playwright en `eventos-e2e-playwright/` (E2E-04 cubre los flujos de S1–S4; `agenda-flows.spec.ts` los de Agenda con
+  `flask e2e grant-agenda` del backend; ver su README).
 - Un solo `QuotesService` (`services/quotes.ts`); no crear servicios HTTP duplicados por dominio.
 - Marca centralizada en `src/app/core/brand.ts` y `shared/components/brand-logo`; manual en `docs/BRAND_GUIDELINES.md`.
 
@@ -53,6 +55,50 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 - **PAY-01**: cobros en línea en `ContractPaymentsService` (no crear otro servicio), `/settings/payments` y la página
   pública `/pago/resultado`; el menú depende de `capabilities().features.online_payments` (bandera de plataforma).
 - **CTR-01**: plantillas de contrato en `ContractsService`; `/contracts/templates` y `app-contract-terms` (página de firmas).
+- **EasiAcc Suite (AGENDA-CORE-01)**: `SuiteService`, `appGuard(code)` (el servidor decide), `/suite` y selector de
+  apps en el encabezado; rutas de Agenda bajo `/agenda` con `appGuard('agenda')` + `permissionGuard('agenda.*')`; el
+  sidebar cambia de menú con `appForUrl` (`core/suite.ts`). Plan en `docs/agenda/` del backend.
+  Sucursales, horarios y recursos (AGENDA-CORE-02): `AgendaBranchesService`, `pages/agenda/branches` y
+  `pages/agenda/resources`; las horas se capturan en hora local de la sucursal (formato 24 h al servidor).
+  Servicios y profesionales (AGENDA-CATALOG-01): `AgendaCatalogService`, `pages/agenda/services` y
+  `pages/agenda/professionals`; anticipos y disponibilidad los calcula el servidor (nunca en el frontend).
+  Disponibilidad (AGENDA-BOOKING-01): `AgendaAvailabilityService`, `pages/agenda/availability` y
+  `pages/agenda/booking-settings`; el frontend solo muestra los horarios que devuelve el motor del servidor.
+  Citas (AGENDA-BOOKING-02): `AgendaAppointmentsService`, `pages/agenda/appointments`; se agenda desde un horario de
+  Disponibilidad con `Idempotency-Key`; las acciones del detalle salen de `allowed_transitions`/`can_reschedule`.
+  Calendario (AGENDA-CALENDAR-01): `AgendaCalendarService` (con `zonedParts`/`zonedToUtcIso` para la zona de la
+  sucursal) y `pages/agenda/calendar`; arrastrar llama a `reschedule` y el servidor revalida; bloqueos y walk-ins
+  también los valida el servidor.
+  Series, clientes e iCalendar (AGENDA-CALENDAR-02): en `AgendaAppointmentsService` (no crear otro servicio);
+  `pages/agenda/appointments/agenda-series.component` y `pages/agenda/clients`; los `.ics` se piden como `blob` con la
+  sesión y se guardan con `saveBlob` (no hay enlace público).
+  Página pública de reservas (AGENDA-PUBLIC-01): `AgendaPublicService`, `pages/agenda/booking-page` (panel) y
+  `pages/public-booking` (rutas públicas `/reservar/cita` —antes que `/reservar/:slug`— sin guardas). El token de la
+  cita va en el `#fragmento` y en el cuerpo de las peticiones, nunca en la URL de la API; Turnstile se carga solo si el
+  servidor entrega `turnstile_site_key`.
+  Políticas y privacidad (AGENDA-PUBLIC-02): el aviso de privacidad es del negocio (EasiAcc no lo redacta); el portal
+  exige la casilla `accept_terms` (nunca premarcada) y «Mi cita» muestra la política aceptada y `reschedules_left`; los
+  límites (aviso previo, cambios de horario) los aplica el servidor.
+  Cobros (AGENDA-PAYMENTS-01): en `AgendaAppointmentsService` (no crear otro servicio);
+  `pages/agenda/appointments/agenda-appointment-payments.component` (tarjeta «Cobros»), `pages/agenda/payments` (corte de
+  caja) y `pages/public-booking/public-deposit.component`; saldo, anticipo y totales los calcula el servidor. El enlace
+  de pago abre en otra pestaña (`noopener`) para no perder el enlace privado; la cita solo se confirma cuando el servidor
+  verifica el pago con Mercado Pago. El slug `pago` está reservado (`/reservar/pago`).
+  Avisos (AGENDA-NOTIF-01): en `AgendaAppointmentsService` y `AgendaPublicService` (no crear otro servicio);
+  `pages/agenda/notifications` («Avisos a clientes») y `agenda-appointment-notifications.component` (tarjeta en la cita).
+  Los envía el servidor; el frontend nunca muestra el cuerpo del aviso. La casilla de WhatsApp del portal nunca va
+  premarcada y solo aparece si `notifications.whatsapp` es verdadero.
+  Tablero (AGENDA-DASH-01): `AgendaDashboardService` y `pages/agenda/dashboard` (dentro del inicio de Agenda con
+  `agenda.reports.read`); indicadores, ocupación y montos vienen del servidor (nunca sumar en el frontend).
+  Lista de espera (AGENDA-WAITLIST-01): en `AgendaAppointmentsService` (no crear otro servicio); `pages/agenda/waitlist`
+  y `agenda-appointment-waitlist.component` (tarjeta en la cita); los horarios que encajan los da el servidor.
+  Comisiones (AGENDA-COMMISSIONS-01): `AgendaCommissionsService` y `pages/agenda/commissions`; reglas, montos y totales
+  los calcula el servidor (nunca en el frontend).
+- **Planes y facturación (AGENDA-BILLING-01)**: en `BillingService` (no crear otro servicio); `/platform/plans`,
+  `/platform/invoices` y `/billing/fiscal` (`billing.manage`). Nunca precargar importes ni catálogos del SAT en el
+  frontend: los da el servidor. Las facturas de prueba (`test_mode`) se marcan sin validez fiscal.
+- **PWA (AGENDA-PWA-01)**: `public/sw.js` solo guarda `/offline.html` y su ícono; nunca agregues caché de la API ni del
+  código de la app (una versión nueva quedaría atrapada). Se registra en `core/pwa.ts` solo en producción. Ver `docs/PWA.md`.
 - Las plantillas de Angular no aceptan funciones flecha en bindings: usa métodos del componente.
 - Textos de interfaz en español de México.
 
@@ -60,7 +106,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 65 pruebas (con CTR-01)
+npm test               # 156 pruebas (con AGENDA-COMMISSIONS-01 y AGENDA-PWA-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de
