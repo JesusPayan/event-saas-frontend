@@ -118,6 +118,11 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   `agenda.reports.export`. Todos los números los calcula el servidor. Accesos rápidos actualizados (ya no anuncia como
   «próximamente» funciones que existen). Finanzas enlaza los cobros de citas a su cita. `AgendaDashboardService` y
   `tests/agenda-dash01.test.mjs` (6 pruebas).
+- **App instalable (PWA)** (AGENDA-PWA-01): el panel se puede instalar en el celular o la computadora
+  (`site.webmanifest` con `id`, `scope` y `standalone`; metaetiquetas de iOS) y muestra «Sin conexión» si se pierde la
+  red (`public/offline.html`). Service worker mínimo (`public/sw.js`, registrado solo en producción y HTTPS/localhost)
+  que no guarda la API ni el código de la app; nginx sirve `sw.js` y el manifest sin caché. Ver `docs/PWA.md`.
+  `tests/pwa.test.mjs` (4 pruebas).
 - **Lista de espera de Agenda** (AGENDA-WAITLIST-01; requiere el backend con AGENDA-WAITLIST-01): página «Lista de
   espera» (`/agenda/waitlist`, `agenda.read`, en el menú de Agenda) para anotar clientes (existentes o nuevos) con
   servicio, sucursal, profesional opcional, fechas, horas y días; filtros por estado, sucursal y cliente; «Ver horarios
