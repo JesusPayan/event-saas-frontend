@@ -84,6 +84,12 @@
       <span>Cobros</span>
     </a>
     }
+    @if (auth.hasPermission('agenda.commissions.manage')) {
+    <a routerLink="/agenda/commissions" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.commissions" [size]="18" />
+      <span>Comisiones</span>
+    </a>
+    }
     @if (auth.hasPermission('agenda.customers.read')) {
     <a routerLink="/agenda/clients" routerLinkActive="active" (click)="closeMobile()">
       <lucide-icon [img]="icons.clients" [size]="18" />

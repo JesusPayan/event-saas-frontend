@@ -90,6 +90,8 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
   `agenda.reports.read`); indicadores, ocupación y montos vienen del servidor (nunca sumar en el frontend).
   Lista de espera (AGENDA-WAITLIST-01): en `AgendaAppointmentsService` (no crear otro servicio); `pages/agenda/waitlist`
   y `agenda-appointment-waitlist.component` (tarjeta en la cita); los horarios que encajan los da el servidor.
+  Comisiones (AGENDA-COMMISSIONS-01): `AgendaCommissionsService` y `pages/agenda/commissions`; reglas, montos y totales
+  los calcula el servidor (nunca en el frontend).
 - **Planes y facturación (AGENDA-BILLING-01)**: en `BillingService` (no crear otro servicio); `/platform/plans`,
   `/platform/invoices` y `/billing/fiscal` (`billing.manage`). Nunca precargar importes ni catálogos del SAT en el
   frontend: los da el servidor. Las facturas de prueba (`test_mode`) se marcan sin validez fiscal.
@@ -100,7 +102,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 149 pruebas (con AGENDA-WAITLIST-01)
+npm test               # 152 pruebas (con AGENDA-COMMISSIONS-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de

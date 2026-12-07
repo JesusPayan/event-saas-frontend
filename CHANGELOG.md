@@ -125,6 +125,11 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   con motivo. En el detalle de una cita que liberó su horario, tarjeta «Lista de espera para este horario» para agendar
   a un candidato. Todo en `AgendaAppointmentsService`. El detalle de la cita ahora recarga al navegar de una cita a otra
   (antes mostraba la anterior). `tests/agenda-waitlist.test.mjs` (4 pruebas).
+- **Comisiones de profesionales** (AGENDA-COMMISSIONS-01; requiere el backend con AGENDA-COMMISSIONS-01): página
+  «Comisiones» (`/agenda/commissions`, `agenda.commissions.manage`, en el menú de Agenda) con pendientes por profesional
+  y moneda («Liquidar hasta…» y «generar las que falten del periodo»), reglas (porcentaje o monto fijo por profesional
+  y/o servicio; editar, activar y desactivar) y liquidaciones (detalle y anulación con motivo). Montos calculados por el
+  servidor. `AgendaCommissionsService` y `tests/agenda-commissions.test.mjs` (3 pruebas).
 - **Planes y facturación** (AGENDA-BILLING-01, Sprint 13; requiere el backend con AGENDA-BILLING-01): página de
   plataforma «Planes» (`/platform/plans`, `platform.plans.manage`) para crear planes de Events o Agenda (inactivos y sin
   precio), capturar sus límites y su primer precio y activarlos o desactivarlos, sin importes precargados; «Facturas

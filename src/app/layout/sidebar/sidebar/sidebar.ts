@@ -53,7 +53,8 @@ import {
   TrendingUp,
   Kanban,
   Clock,
-  Hourglass
+  Hourglass,
+  HandCoins
 } from 'lucide-angular';
 
 /** Grupos plegables del menú. */
@@ -154,6 +155,7 @@ export class SidebarComponent implements OnDestroy {
     right: ChevronRight,
     agenda: Clock,
     waitlist: Hourglass,
+    commissions: HandCoins,
   };
 
   /** Preferencias del usuario (persisten). Sin preferencia, el grupo se abre solo si contiene la página actual. */
