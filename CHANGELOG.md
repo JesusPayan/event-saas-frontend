@@ -6,6 +6,10 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
 ## [Sin publicar]
 
 ### Agregado
+- **AGENDA-REPORTS-01** — Página «Reportes» (`/agenda/reports`, menú con `agenda.reports.read`): pestañas Asistencia,
+  Clientes (retención y clientes que dejaron de venir, con enlace al perfil), Demanda (mapa de calor de citas u
+  ocupación) e Ingresos, con los filtros del tablero y exportación CSV/Excel (`agenda.reports.export`). Todo lo calcula
+  el servidor (requiere el backend con AGENDA-REPORTS-01). `npm test`: 160.
 - **AGENDA-EXPORT-01** — Tablero de Agenda: botones «Citas (Excel)» y «Cobros (Excel)» junto a los CSV, con el mismo
   periodo, filtros y permiso (`agenda.reports.export`). El archivo lo arma el servidor (requiere el backend con
   AGENDA-EXPORT-01). `npm test`: 157.

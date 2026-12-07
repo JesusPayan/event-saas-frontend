@@ -54,7 +54,8 @@ import {
   Kanban,
   Clock,
   Hourglass,
-  HandCoins
+  HandCoins,
+  ChartColumn
 } from 'lucide-angular';
 
 /** Grupos plegables del menú. */
@@ -156,6 +157,7 @@ export class SidebarComponent implements OnDestroy {
     agenda: Clock,
     waitlist: Hourglass,
     commissions: HandCoins,
+    reports: ChartColumn,
   };
 
   /** Preferencias del usuario (persisten). Sin preferencia, el grupo se abre solo si contiene la página actual. */

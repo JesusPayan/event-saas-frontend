@@ -45,6 +45,43 @@ export interface AgendaDashboard {
 
 export type ExportFormat = 'csv' | 'xlsx';
 
+/** AGENDA-REPORTS-01: reportes avanzados. Todo lo calcula el servidor (tasas, minutos, montos, retención). */
+export type ReportKind = 'attendance' | 'clients' | 'demand' | 'revenue';
+export type ReportGroup = 'professional' | 'service' | 'branch';
+export interface ReportHead {
+  from: string; to: string; timezone: string; branch_id: number | null; professional_id: number | null; generated_at: string;
+}
+export interface AttendanceStats {
+  booked: number; completed: number; no_show: number; canceled: number; no_show_rate: number | null;
+  cancel_rate: number | null; previous: { no_show_rate: number | null; cancel_rate: number | null };
+  no_show_change_pts: number | null; cancel_change_pts: number | null;
+}
+export interface AttendanceRow extends AttendanceStats { id: number; name: string | null; }
+export interface AttendanceReport extends ReportHead {
+  group_by: ReportGroup; previous_period: { from: string; to: string }; rows: AttendanceRow[]; total: AttendanceStats;
+}
+export interface RetentionRow { days: number; eligible: number; returned: number; rate: number | null; }
+export interface LostClient { client_id: number; name: string; last_visit: string; days_since: number; visits: number; }
+export interface ClientsReport extends ReportHead {
+  attended: number; new: number; recurring: number; visits: number; visits_per_client: number | null;
+  retention: RetentionRow[]; inactive_days: number; lost: LostClient[]; lost_more: boolean;
+}
+export interface DemandStats { appointments: number; booked_minutes: number; available_minutes: number; occupancy: number | null; }
+export interface DemandCell extends DemandStats { weekday: number; hour: number; }
+export interface DemandReport extends ReportHead {
+  cells: DemandCell[]; by_weekday: (DemandStats & { weekday: number; days_in_period: number })[];
+  by_hour: (DemandStats & { hour: number })[]; peaks: DemandCell[]; hours: { min: number; max: number } | null;
+}
+export interface RevenueStats {
+  completed: number; attended_value: string; average_ticket: string | null; collected_net: string; commissions: string;
+}
+export interface RevenueRow extends RevenueStats { id: number; name: string | null; currency: string; share_pct: number | null; }
+export interface RevenueReport extends ReportHead {
+  group_by: 'professional' | 'service'; rows: RevenueRow[]; totals: Record<string, RevenueStats>;
+}
+export interface ReportOptions { groupBy?: ReportGroup | null; inactiveDays?: number | null; }
+
+
 @Injectable({ providedIn: 'root' })
 export class AgendaDashboardService {
   private readonly http = inject(HttpClient);
@@ -61,6 +98,34 @@ export class AgendaDashboardService {
 
   exportPayments(f: DashboardFilters, format: ExportFormat = 'csv'): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/reports/payments.${format}`, { params: this.params(f), responseType: 'blob' });
+  }
+
+  attendance(f: DashboardFilters, o: ReportOptions = {}): Observable<AttendanceReport> {
+    return this.http.get<AttendanceReport>(`${this.baseUrl}/reports/attendance`, { params: this.reportParams(f, o) });
+  }
+
+  clients(f: DashboardFilters, o: ReportOptions = {}): Observable<ClientsReport> {
+    return this.http.get<ClientsReport>(`${this.baseUrl}/reports/clients`, { params: this.reportParams(f, o) });
+  }
+
+  demand(f: DashboardFilters): Observable<DemandReport> {
+    return this.http.get<DemandReport>(`${this.baseUrl}/reports/demand`, { params: this.reportParams(f, {}) });
+  }
+
+  revenue(f: DashboardFilters, o: ReportOptions = {}): Observable<RevenueReport> {
+    return this.http.get<RevenueReport>(`${this.baseUrl}/reports/revenue`, { params: this.reportParams(f, o) });
+  }
+
+  /** Tabla principal del reporte en CSV o Excel; el archivo lo arma el servidor. */
+  exportReport(kind: ReportKind, format: ExportFormat, f: DashboardFilters, o: ReportOptions = {}): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/reports/${kind}.${format}`, { params: this.reportParams(f, o), responseType: 'blob' });
+  }
+
+  private reportParams(f: DashboardFilters, o: ReportOptions): HttpParams {
+    let params = this.params(f);
+    if (o.groupBy) params = params.set('group_by', o.groupBy);
+    if (o.inactiveDays) params = params.set('inactive_days', o.inactiveDays);
+    return params;
   }
 
   private params(f: DashboardFilters): HttpParams {

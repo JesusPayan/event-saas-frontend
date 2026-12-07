@@ -91,6 +91,8 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
   Tablero (AGENDA-DASH-01): `AgendaDashboardService` y `pages/agenda/dashboard` (dentro del inicio de Agenda con
   `agenda.reports.read`); indicadores, ocupación y montos vienen del servidor (nunca sumar en el frontend). Exportar en
   CSV o Excel (AGENDA-EXPORT-01) con `exportAppointments/exportPayments(f, format)`; el archivo lo arma el servidor.
+  Reportes avanzados (AGENDA-REPORTS-01) en el mismo `AgendaDashboardService` (no crear otro servicio) y
+  `pages/agenda/reports`; tasas, minutos, retención y montos vienen del servidor.
   Lista de espera (AGENDA-WAITLIST-01): en `AgendaAppointmentsService` (no crear otro servicio); `pages/agenda/waitlist`
   y `agenda-appointment-waitlist.component` (tarjeta en la cita); los horarios que encajan los da el servidor.
   Comisiones (AGENDA-COMMISSIONS-01): `AgendaCommissionsService` y `pages/agenda/commissions`; reglas, montos y totales
@@ -107,7 +109,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 157 pruebas (con AGENDA-EXPORT-01)
+npm test               # 160 pruebas (con AGENDA-REPORTS-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de
