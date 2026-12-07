@@ -105,7 +105,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 152 pruebas (con AGENDA-COMMISSIONS-01)
+npm test               # 156 pruebas (con AGENDA-COMMISSIONS-01 y AGENDA-PWA-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de
