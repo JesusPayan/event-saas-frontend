@@ -132,6 +132,11 @@ Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGEL
   emisor), filtros y reintento de fallidas; y para la empresa «Datos de facturación» (`/billing/fiscal`,
   `billing.manage`) con RFC, régimen y uso del CFDI de los catálogos del servidor y la lista de sus facturas (las de
   prueba se marcan sin validez fiscal). `tests/agenda-billing01.test.mjs` (5 pruebas).
+- **E2E de Agenda** (AGENDA-QA-01, Sprint 14): `eventos-e2e-playwright/e2e/specs/agenda-flows.spec.ts` con la cita
+  desde el panel (idempotencia, doble reserva rechazada, aislamiento entre empresas, cancelar libera el horario) y la
+  reserva en la página pública con navegador hasta verla en el panel y cancelarla desde el enlace privado. Usa
+  `flask e2e grant-agenda` del backend (variables `E2E_AGENDA_GRANT` y `E2E_BACKEND_DIR`; sin ellas se omite).
+  Instrucciones en el README de E2E.
 
 ### Corregido
 - Las tarjetas «Cobros» y «Avisos al cliente» del detalle de la cita se muestran como bloque (sin quedar pegadas).

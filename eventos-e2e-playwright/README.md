@@ -57,3 +57,27 @@ cd C:\DEV\crm-events\eventos-saas\event-saas-frontend\eventos-e2e-playwright
 set E2E_ALLOW_WRITES=yes
 npx playwright test e2e/specs/s1-s4-flows.spec.ts
 ```
+
+# AGENDA-QA-01 — Flujos de EasiAcc Agenda
+
+`e2e/specs/agenda-flows.spec.ts` (2 pruebas, fixture `tenant.ts`):
+
+1. **E2E-AGENDA-01** (API): cita desde el panel con `Idempotency-Key` (repetir no duplica), doble reserva rechazada
+   (`409 slot_unavailable`), otra empresa no lee ni cancela la cita, y cancelar libera el horario.
+2. **E2E-AGENDA-02** (navegador): un visitante reserva en `/reservar/<slug>` (casilla de aceptación sin premarcar),
+   el enlace privado lleva el token en el `#fragmento`, el negocio ve la cita en `/agenda/appointments` y el cliente
+   cancela desde su enlace.
+
+Agenda necesita suscripción y bandera de plataforma. El backend ofrece `flask e2e grant-agenda <empresa>`, que solo
+corre con `FLASK_ENV=test` y la base `crm_events_test`. Sin estas variables las dos pruebas se omiten:
+
+```
+set E2E_ALLOW_WRITES=yes
+set E2E_BACKEND_DIR=C:\DEV\crm-events\eventos-saas\events-saas-backend
+set E2E_AGENDA_GRANT=flask --app app:create_app e2e grant-agenda
+npx playwright test e2e/specs/agenda-flows.spec.ts
+```
+
+El comando se ejecuta en `E2E_BACKEND_DIR` con las variables del entorno actual: carga ahí las del backend de pruebas
+(`FLASK_ENV=test`, `DB_URL_TEST`, etc.) o usa un script que las cargue. La reserva pública espera 3 s antes de enviar
+(tiempo mínimo anti-bot `AGENDA_PUBLIC_MIN_FILL_SECONDS`).

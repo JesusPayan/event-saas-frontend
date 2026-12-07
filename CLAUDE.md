@@ -17,7 +17,8 @@ contrato); `master` = último release etiquetado.
 - Tailwind CSS con clases utilitarias propias (`card`, `btn-primary`, `btn-secondary`, `form-control`,
   `form-label`, `alert-error`, `alert-success`, `page-title`, `page-subtitle`).
 - Pruebas: `node --test tests/*.test.mjs` (pruebas estáticas de rutas/plantillas/servicios) y
-  Playwright en `eventos-e2e-playwright/` (E2E-04 cubre los flujos de S1–S4; ver su README).
+  Playwright en `eventos-e2e-playwright/` (E2E-04 cubre los flujos de S1–S4; `agenda-flows.spec.ts` los de Agenda con
+  `flask e2e grant-agenda` del backend; ver su README).
 - Un solo `QuotesService` (`services/quotes.ts`); no crear servicios HTTP duplicados por dominio.
 - Marca centralizada en `src/app/core/brand.ts` y `shared/components/brand-logo`; manual en `docs/BRAND_GUIDELINES.md`.
 
