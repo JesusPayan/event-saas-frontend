@@ -89,7 +89,8 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
   Los envía el servidor; el frontend nunca muestra el cuerpo del aviso. La casilla de WhatsApp del portal nunca va
   premarcada y solo aparece si `notifications.whatsapp` es verdadero.
   Tablero (AGENDA-DASH-01): `AgendaDashboardService` y `pages/agenda/dashboard` (dentro del inicio de Agenda con
-  `agenda.reports.read`); indicadores, ocupación y montos vienen del servidor (nunca sumar en el frontend).
+  `agenda.reports.read`); indicadores, ocupación y montos vienen del servidor (nunca sumar en el frontend). Exportar en
+  CSV o Excel (AGENDA-EXPORT-01) con `exportAppointments/exportPayments(f, format)`; el archivo lo arma el servidor.
   Lista de espera (AGENDA-WAITLIST-01): en `AgendaAppointmentsService` (no crear otro servicio); `pages/agenda/waitlist`
   y `agenda-appointment-waitlist.component` (tarjeta en la cita); los horarios que encajan los da el servidor.
   Comisiones (AGENDA-COMMISSIONS-01): `AgendaCommissionsService` y `pages/agenda/commissions`; reglas, montos y totales
@@ -106,7 +107,7 @@ docs/legal/              borradores de aviso de privacidad y términos (pendient
 ```bash
 npm ci
 npm start              # ng serve con proxy /api → http://127.0.0.1:5000 (backend local)
-npm test               # 156 pruebas (con AGENDA-COMMISSIONS-01 y AGENDA-PWA-01)
+npm test               # 157 pruebas (con AGENDA-EXPORT-01)
 npm run build          # build de producción (solo existe una advertencia CSS conocida de 2 reglas)
 ```
 - Demo pública (`demo.easiacc.com` vía Cloudflare Tunnel): `ng serve --allowed-hosts` y regla de

@@ -43,6 +43,8 @@ export interface AgendaDashboard {
   };
 }
 
+export type ExportFormat = 'csv' | 'xlsx';
+
 @Injectable({ providedIn: 'root' })
 export class AgendaDashboardService {
   private readonly http = inject(HttpClient);
@@ -52,12 +54,13 @@ export class AgendaDashboardService {
     return this.http.get<AgendaDashboard>(`${this.baseUrl}/dashboard`, { params: this.params(f) });
   }
 
-  exportAppointments(f: DashboardFilters): Observable<Blob> {
-    return this.http.get(`${this.baseUrl}/reports/appointments.csv`, { params: this.params(f), responseType: 'blob' });
+  /** AGENDA-EXPORT-01: `format` elige CSV (por defecto) o Excel; el contenido lo arma el servidor. */
+  exportAppointments(f: DashboardFilters, format: ExportFormat = 'csv'): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/reports/appointments.${format}`, { params: this.params(f), responseType: 'blob' });
   }
 
-  exportPayments(f: DashboardFilters): Observable<Blob> {
-    return this.http.get(`${this.baseUrl}/reports/payments.csv`, { params: this.params(f), responseType: 'blob' });
+  exportPayments(f: DashboardFilters, format: ExportFormat = 'csv'): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/reports/payments.${format}`, { params: this.params(f), responseType: 'blob' });
   }
 
   private params(f: DashboardFilters): HttpParams {
