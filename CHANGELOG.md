@@ -3,7 +3,11 @@
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Detalle conjunto con el backend, estado y riesgos: repositorio backend, `CHANGELOG.md` y `docs/PROJECT_STATUS.md`.
 
-## [Unreleased]
+## [1.8.0] — 2026-12-07
+
+**EasiAcc Suite y EasiAcc Agenda** (Sprints 1–14 y P1: lista de espera, comisiones, app instalable). Requiere el
+backend v1.8.0. Agenda solo aparece cuando la plataforma enciende `suite.agenda` y la empresa tiene una suscripción de
+Agenda; Events no cambia para quien no la tenga. La PWA solo agrega la página «Sin conexión» (ver `docs/PWA.md`).
 
 ### Agregado
 - **EasiAcc Suite y base de EasiAcc Agenda** (AGENDA-CORE-01, Sprint 1; requiere el backend con AGENDA-CORE-01):
