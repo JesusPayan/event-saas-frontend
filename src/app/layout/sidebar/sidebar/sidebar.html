@@ -83,6 +83,10 @@
       <lucide-icon [img]="icons.finance" [size]="18" />
       <span>Cobros</span>
     </a>
+    <a routerLink="/agenda/reports" routerLinkActive="active" (click)="closeMobile()">
+      <lucide-icon [img]="icons.reports" [size]="18" />
+      <span>Reportes</span>
+    </a>
     }
     @if (auth.hasPermission('agenda.commissions.manage')) {
     <a routerLink="/agenda/commissions" routerLinkActive="active" (click)="closeMobile()">
